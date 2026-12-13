@@ -1,282 +1,96 @@
-// Enhanced Database Module with Proper Error Handling
-const DB_NAME = 'MultiManagerDB';
-const DB_VERSION = 3;
-
-const db = {
-  instance: null,
-
-  async init() {
-    return new Promise((resolve, reject) => {
-      const request = indexedDB.open(DB_NAME, DB_VERSION);
-
-      request.onerror = () => {
-        console.error('Database failed to open:', request.error);
-        reject(request.error);
+import { names } from './stores.js';
+import { validateRow } from './validation.js';
+let opening;
+function init() {
+  return (opening ??= new Promise((resolve, reject) => {
+    const request = indexedDB.open('MultiManagerDB', 3);
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => window.dispatchEvent(new Event('databaseblocked'));
+    request.onupgradeneeded = () => {
+      const database = request.result;
+      for (const name of names)
+        if (!database.objectStoreNames.contains(name))
+          database.createObjectStore(name, { keyPath: 'id', autoIncrement: true });
+    };
+    request.onsuccess = () => {
+      const database = request.result;
+      database.onversionchange = () => {
+        database.close();
+        opening = null;
       };
+      resolve(database);
+    };
+  }).catch((error) => {
+    opening = null;
+    throw error;
+  }));
+}
 
+// Queue the whole operation synchronously, including all clears and inserts.
+// A successful request is not a successful commit.
+async function run(scope, mode, queue) {
+  const database = await init();
+  return new Promise((resolve, reject) => {
+    const tx = database.transaction(scope, mode);
+    tx.onabort = () => reject(tx.error || new Error('Database operation aborted'));
+    try {
+      const result = queue((name) => tx.objectStore(name));
+      tx.oncomplete = () => resolve(result?.());
+    } catch (error) {
+      tx.abort();
+      reject(error);
+    }
+  });
+}
+function operation(name, method, ...args) {
+  const read = ['get', 'getAll', 'count'].includes(method);
+  return run([name], read ? 'readonly' : 'readwrite', (store) => {
+    const request = store(name)[method](...args);
+    return () => request.result;
+  });
+}
+export const db = {
+  init,
+  get: (name, id) => operation(name, 'get', Number(id)),
+  getAll: (name) => operation(name, 'getAll'),
+  count: (name) => operation(name, 'count'),
+  add(name, item) {
+    validateRow(name, item);
+    return operation(name, 'add', item);
+  },
+  update(name, item) {
+    validateRow(name, item);
+    return operation(name, 'put', item);
+  },
+  deleteCategory(id) {
+    return run(['customCategories', 'customItems'], 'readwrite', (store) => {
+      store('customCategories').delete(id);
+      const request = store('customItems').openCursor();
       request.onsuccess = () => {
-        this.instance = request.result;
-        console.log('Database opened successfully');
-        resolve(this.instance);
-      };
-
-      request.onupgradeneeded = (event) => {
-        const db = event.target.result;
-
-        // Create object stores if they don't exist
-        const stores = [
-          'medicines',
-          'subscriptions',
-          'expenseGroups',
-          'travels',
-          'insurances',
-          'bills',
-          'vehicles',
-          'pets',
-          'customCategories',
-          'customItems'
-        ];
-
-        stores.forEach(storeName => {
-          if (!db.objectStoreNames.contains(storeName)) {
-            db.createObjectStore(storeName, { keyPath: 'id', autoIncrement: true });
-            console.log(`Created object store: ${storeName}`);
-          }
-        });
+        const cursor = request.result;
+        if (!cursor) return;
+        if (cursor.value.categoryId === id) cursor.delete();
+        cursor.continue();
       };
     });
   },
-
-  async add(storeName, data) {
-    try {
-      if (!this.instance) await this.init();
-      
-      return new Promise((resolve, reject) => {
-        const transaction = this.instance.transaction([storeName], 'readwrite');
-        const store = transaction.objectStore(storeName);
-        const request = store.add(data);
-
-        request.onsuccess = () => {
-          console.log(`Added to ${storeName}:`, request.result);
-          resolve(request.result);
-        };
-
-        request.onerror = () => {
-          console.error(`Error adding to ${storeName}:`, request.error);
-          reject(request.error);
-        };
-
-        transaction.oncomplete = () => {
-          console.log(`Transaction complete for ${storeName}`);
-        };
-
-        transaction.onerror = () => {
-          console.error(`Transaction error for ${storeName}:`, transaction.error);
-          reject(transaction.error);
-        };
-      });
-    } catch (error) {
-      console.error(`Error in add() for ${storeName}:`, error);
-      throw error;
-    }
+  delete: (name, id) => operation(name, 'delete', Number(id)),
+  exportData(scope = names) {
+    return run(scope, 'readonly', (store) => {
+      const reads = scope.map((name) => [name, store(name).getAll()]);
+      return () => Object.fromEntries(reads.map(([name, request]) => [name, request.result]));
+    });
   },
-
-  async getAll(storeName) {
-    try {
-      if (!this.instance) await this.init();
-      
-      return new Promise((resolve, reject) => {
-        const transaction = this.instance.transaction([storeName], 'readonly');
-        const store = transaction.objectStore(storeName);
-        const request = store.getAll();
-
-        request.onsuccess = () => {
-          console.log(`Retrieved ${request.result.length} items from ${storeName}`);
-          resolve(request.result);
-        };
-
-        request.onerror = () => {
-          console.error(`Error getting all from ${storeName}:`, request.error);
-          reject(request.error);
-        };
-      });
-    } catch (error) {
-      console.error(`Error in getAll() for ${storeName}:`, error);
-      return [];
-    }
-  },
-
-  async get(storeName, id) {
-    try {
-      if (!this.instance) await this.init();
-      
-      return new Promise((resolve, reject) => {
-        const transaction = this.instance.transaction([storeName], 'readonly');
-        const store = transaction.objectStore(storeName);
-        const request = store.get(parseInt(id));
-
-        request.onsuccess = () => {
-          resolve(request.result);
-        };
-
-        request.onerror = () => {
-          console.error(`Error getting from ${storeName}:`, request.error);
-          reject(request.error);
-        };
-      });
-    } catch (error) {
-      console.error(`Error in get() for ${storeName}:`, error);
-      return null;
-    }
-  },
-
-  async update(storeName, data) {
-    try {
-      if (!this.instance) await this.init();
-      
-      return new Promise((resolve, reject) => {
-        const transaction = this.instance.transaction([storeName], 'readwrite');
-        const store = transaction.objectStore(storeName);
-        const request = store.put(data);
-
-        request.onsuccess = () => {
-          console.log(`Updated in ${storeName}:`, request.result);
-          resolve(request.result);
-        };
-
-        request.onerror = () => {
-          console.error(`Error updating ${storeName}:`, request.error);
-          reject(request.error);
-        };
-      });
-    } catch (error) {
-      console.error(`Error in update() for ${storeName}:`, error);
-      throw error;
-    }
-  },
-
-  async delete(storeName, id) {
-    try {
-      if (!this.instance) await this.init();
-      
-      return new Promise((resolve, reject) => {
-        const transaction = this.instance.transaction([storeName], 'readwrite');
-        const store = transaction.objectStore(storeName);
-        const request = store.delete(parseInt(id));
-
-        request.onsuccess = () => {
-          console.log(`Deleted from ${storeName}:`, id);
-          resolve();
-        };
-
-        request.onerror = () => {
-          console.error(`Error deleting from ${storeName}:`, request.error);
-          reject(request.error);
-        };
-      });
-    } catch (error) {
-      console.error(`Error in delete() for ${storeName}:`, error);
-      throw error;
-    }
-  },
-
-  async clear(storeName) {
-    try {
-      if (!this.instance) await this.init();
-      
-      return new Promise((resolve, reject) => {
-        const transaction = this.instance.transaction([storeName], 'readwrite');
-        const store = transaction.objectStore(storeName);
-        const request = store.clear();
-
-        request.onsuccess = () => {
-          console.log(`Cleared ${storeName}`);
-          resolve();
-        };
-
-        request.onerror = () => {
-          console.error(`Error clearing ${storeName}:`, request.error);
-          reject(request.error);
-        };
-      });
-    } catch (error) {
-      console.error(`Error in clear() for ${storeName}:`, error);
-      throw error;
-    }
-  },
-
-  async exportData() {
-    try {
-      const data = {};
-      const stores = [
-        'medicines',
-        'subscriptions',
-        'expenseGroups',
-        'travels',
-        'insurances',
-        'bills',
-        'vehicles',
-        'pets',
-        'customCategories',
-        'customItems'
-      ];
-
-      for (const store of stores) {
-        data[store] = await this.getAll(store);
+  replace(data) {
+    return run(Object.keys(data), 'readwrite', (store) => {
+      for (const [name, records] of Object.entries(data)) {
+        const target = store(name);
+        target.clear();
+        for (const record of records) target.add(record);
       }
-
-      console.log('Exported data:', data);
-      return data;
-    } catch (error) {
-      console.error('Error exporting data:', error);
-      throw error;
-    }
+    });
   },
-
-  async importData(data) {
-    try {
-      const stores = [
-        'medicines',
-        'subscriptions',
-        'expenseGroups',
-        'travels',
-        'insurances',
-        'bills',
-        'vehicles',
-        'pets',
-        'customCategories',
-        'customItems'
-      ];
-
-      let totalImported = 0;
-
-      for (const store of stores) {
-        if (data[store] && Array.isArray(data[store])) {
-          await this.clear(store);
-          
-          for (const item of data[store]) {
-            // Remove id to let autoincrement handle it
-            const cleanItem = { ...item };
-            delete cleanItem.id;
-            
-            try {
-              await this.add(store, cleanItem);
-              totalImported++;
-            } catch (err) {
-              console.error(`Error importing item to ${store}:`, err, item);
-            }
-          }
-        }
-      }
-
-      console.log(`Total items imported: ${totalImported}`);
-      return totalImported;
-    } catch (error) {
-      console.error('Error importing data:', error);
-      throw error;
-    }
-  }
+  clearAll() {
+    return this.replace(Object.fromEntries(names.map((name) => [name, []])));
+  },
 };
-
-// Initialize database when script loads
-db.init().catch(err => console.error('Failed to initialize database:', err));

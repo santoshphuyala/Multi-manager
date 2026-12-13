@@ -1,0 +1,26 @@
+{
+  "name": "multi-manager",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "eslint": "^10.17.0",
+    "fake-indexeddb": "^6.2.9",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2"
+  },
+  "dependencies": {
+    "@e965/xlsx": "^0.20.3",
+    "papaparse": "^5.7.1"
+  },
+  "scripts": {
+    "dev": "node tools/serve.js",
+    "lint": "eslint .",
+    "format": "prettier --write js tests tools/*.js *.config.js sw.js && npm run precache",
+    "test": "node --test tests/*.test.js",
+    "test:e2e": "playwright test",
+    "precache": "node tools/precache.js",
+    "check": "npm run lint && node tools/vendor.js --check && node tools/precache.js --check && npm test && npm run test:e2e",
+    "vendor": "node tools/vendor.js && npm run precache"
+  }
+}

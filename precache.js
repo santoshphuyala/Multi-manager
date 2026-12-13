@@ -1,0 +1,31 @@
+self.precache = {
+  "version": "8e1cc6a3a772665d",
+  "files": [
+    "./",
+    "index.html",
+    "manifest.json",
+    "css/styles.css",
+    "icons/icon-192.png",
+    "icons/icon-512.png",
+    "js/app.js",
+    "js/backup.js",
+    "js/bill.js",
+    "js/calendar.js",
+    "js/custom.js",
+    "js/db.js",
+    "js/expense.js",
+    "js/insurance.js",
+    "js/medicine.js",
+    "js/pet.js",
+    "js/settings.js",
+    "js/settlement.js",
+    "js/stores.js",
+    "js/subscription.js",
+    "js/travel.js",
+    "js/utils.js",
+    "js/validation.js",
+    "js/vehicle.js",
+    "vendor/papaparse.min.js",
+    "vendor/xlsx.full.min.js"
+  ]
+};

@@ -1,6 +1,18 @@
+import { db } from './db.js';
+import { daysTo } from './calendar.js';
+import {
+  closeModal,
+  confirmAction,
+  createDateInput,
+  escapeHTML,
+  formatCurrency,
+  formatDate,
+  openModal,
+  showToast,
+} from './utils.js';
 // Insurance Manager Module
 
-async function loadInsurances() {
+export async function loadInsurances() {
   const insurances = await db.getAll('insurances');
   const container = document.getElementById('insuranceList');
 
@@ -9,37 +21,36 @@ async function loadInsurances() {
       <div class="empty-state">
         <div class="empty-state-icon">🛡️</div>
         <p>No insurance policies tracked yet</p>
-        <button onclick="showAddInsurance()" class="btn btn-primary">Add Your First Policy</button>
+        <button data-click="showAddInsurance" class="btn btn-primary">Add Your First Policy</button>
       </div>
     `;
     return;
   }
 
-  container.innerHTML = insurances.map(ins => {
-    const renewalDate = new Date(ins.renewalDate);
-    const today = new Date();
-    const daysUntil = Math.ceil((renewalDate - today) / (1000 * 60 * 60 * 24));
-    const isExpired = renewalDate < today;
+  container.innerHTML = insurances
+    .map((ins) => {
+      const daysUntil = daysTo(ins.renewalDate);
+      const isExpired = daysUntil < 0;
 
-    return `
+      return `
       <div class="item-card">
         <div class="item-header">
-          <h3 class="item-title">${ins.policyName}</h3>
+          <h3 class="item-title">${escapeHTML(ins.policyName)}</h3>
           <div class="item-actions">
-            <button class="icon-btn" onclick="editInsurance(${ins.id})" title="Edit">✏️</button>
-            <button class="icon-btn" onclick="deleteInsurance(${ins.id})" title="Delete">🗑️</button>
+            <button class="icon-btn" data-click="editInsurance" data-arg0="${escapeHTML(ins.id)}" title="Edit">✏️</button>
+            <button class="icon-btn" data-click="deleteInsurance" data-arg0="${escapeHTML(ins.id)}" title="Delete">🗑️</button>
           </div>
         </div>
         <div class="item-details">
-          <div class="item-detail"><strong>Provider:</strong> ${ins.provider}</div>
-          <div class="item-detail"><strong>Type:</strong> ${ins.type}</div>
-          <div class="item-detail"><strong>Policy Number:</strong> ${ins.policyNumber}</div>
-          <div class="item-detail"><strong>Premium:</strong> ${formatCurrency(ins.premium, ins.currency)} / ${ins.paymentFrequency}</div>
-          <div class="item-detail"><strong>Coverage:</strong> ${formatCurrency(ins.coverage, ins.currency)}</div>
-          <div class="item-detail"><strong>Renewal Date:</strong> ${formatDate(ins.renewalDate)}</div>
-          ${!isExpired && daysUntil <= 30 ? `<div class="item-detail"><strong>Renews in:</strong> ${daysUntil} days</div>` : ''}
-          ${ins.beneficiary ? `<div class="item-detail"><strong>Beneficiary:</strong> ${ins.beneficiary}</div>` : ''}
-          ${ins.notes ? `<div class="item-detail"><strong>Notes:</strong> ${ins.notes}</div>` : ''}
+          <div class="item-detail"><strong>Provider:</strong> ${escapeHTML(ins.provider)}</div>
+          <div class="item-detail"><strong>Type:</strong> ${escapeHTML(ins.type)}</div>
+          <div class="item-detail"><strong>Policy Number:</strong> ${escapeHTML(ins.policyNumber)}</div>
+          <div class="item-detail"><strong>Premium:</strong> ${escapeHTML(formatCurrency(ins.premium, ins.currency))} / ${escapeHTML(ins.paymentFrequency)}</div>
+          <div class="item-detail"><strong>Coverage:</strong> ${escapeHTML(formatCurrency(ins.coverage, ins.currency))}</div>
+          <div class="item-detail"><strong>Renewal Date:</strong> ${escapeHTML(formatDate(ins.renewalDate))}</div>
+          ${!isExpired && daysUntil <= 30 ? `<div class="item-detail"><strong>Renews in:</strong> ${escapeHTML(daysUntil)} days</div>` : ''}
+          ${ins.beneficiary ? `<div class="item-detail"><strong>Beneficiary:</strong> ${escapeHTML(ins.beneficiary)}</div>` : ''}
+          ${ins.notes ? `<div class="item-detail"><strong>Notes:</strong> ${escapeHTML(ins.notes)}</div>` : ''}
           <div class="item-detail">
             <span class="item-badge ${isExpired ? 'badge-expired' : daysUntil <= 30 ? 'badge-upcoming' : 'badge-active'}">
               ${isExpired ? 'Expired' : daysUntil <= 30 ? 'Renewal Soon' : 'Active'}
@@ -48,14 +59,13 @@ async function loadInsurances() {
         </div>
       </div>
     `;
-  }).join('');
-
-  updateDashboard();
+    })
+    .join('');
 }
 
-function showAddInsurance() {
+export function showAddInsurance() {
   const form = `
-    <form onsubmit="saveInsurance(event)">
+    <form data-submit="saveInsurance" data-arg0="event">
       <div class="form-group">
         <label for="insPolicyName">Policy Name *</label>
         <input type="text" id="insPolicyName" placeholder="e.g., Life Insurance Policy" required>
@@ -120,7 +130,7 @@ function showAddInsurance() {
         <textarea id="insNotes" placeholder="Coverage details, exclusions, contacts..."></textarea>
       </div>
       <div class="form-actions">
-        <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+        <button type="button" data-click="closeModal" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Save Policy</button>
       </div>
     </form>
@@ -129,7 +139,7 @@ function showAddInsurance() {
   openModal('Add Insurance Policy', form);
 }
 
-async function saveInsurance(event) {
+export async function saveInsurance(event) {
   event.preventDefault();
 
   const insurance = {
@@ -143,7 +153,7 @@ async function saveInsurance(event) {
     currency: document.getElementById('insCurrency').value,
     renewalDate: document.getElementById('insRenewalDate').value,
     beneficiary: document.getElementById('insBeneficiary').value,
-    notes: document.getElementById('insNotes').value
+    notes: document.getElementById('insNotes').value,
   };
 
   const id = document.getElementById('insId')?.value;
@@ -165,19 +175,19 @@ async function saveInsurance(event) {
   }
 }
 
-async function editInsurance(id) {
+export async function editInsurance(id) {
   const ins = await db.get('insurances', id);
 
   const form = `
-    <form onsubmit="saveInsurance(event)">
-      <input type="hidden" id="insId" value="${ins.id}">
+    <form data-submit="saveInsurance" data-arg0="event">
+      <input type="hidden" id="insId" value="${escapeHTML(ins.id)}">
       <div class="form-group">
         <label for="insPolicyName">Policy Name *</label>
-        <input type="text" id="insPolicyName" value="${ins.policyName}" required>
+        <input type="text" id="insPolicyName" value="${escapeHTML(ins.policyName)}" required>
       </div>
       <div class="form-group">
         <label for="insProvider">Insurance Provider *</label>
-        <input type="text" id="insProvider" value="${ins.provider}" required>
+        <input type="text" id="insProvider" value="${escapeHTML(ins.provider)}" required>
       </div>
       <div class="form-group">
         <label for="insType">Insurance Type *</label>
@@ -195,11 +205,11 @@ async function editInsurance(id) {
       </div>
       <div class="form-group">
         <label for="insPolicyNumber">Policy Number *</label>
-        <input type="text" id="insPolicyNumber" value="${ins.policyNumber}" required>
+        <input type="text" id="insPolicyNumber" value="${escapeHTML(ins.policyNumber)}" required>
       </div>
       <div class="form-group">
         <label for="insPremium">Premium Amount *</label>
-        <input type="number" id="insPremium" step="0.01" value="${ins.premium}" required>
+        <input type="number" id="insPremium" step="0.01" value="${escapeHTML(ins.premium)}" required>
       </div>
       <div class="form-group">
         <label for="insPaymentFreq">Payment Frequency *</label>
@@ -212,7 +222,7 @@ async function editInsurance(id) {
       </div>
       <div class="form-group">
         <label for="insCoverage">Coverage Amount *</label>
-        <input type="number" id="insCoverage" step="0.01" value="${ins.coverage}" required>
+        <input type="number" id="insCoverage" step="0.01" value="${escapeHTML(ins.coverage)}" required>
       </div>
       <div class="form-group">
         <label for="insCurrency">Currency</label>
@@ -228,14 +238,14 @@ async function editInsurance(id) {
       ${createDateInput('insRenewalDate', 'Renewal Date *', ins.renewalDate)}
       <div class="form-group">
         <label for="insBeneficiary">Beneficiary</label>
-        <input type="text" id="insBeneficiary" value="${ins.beneficiary || ''}">
+        <input type="text" id="insBeneficiary" value="${escapeHTML(ins.beneficiary || '')}">
       </div>
       <div class="form-group">
         <label for="insNotes">Notes</label>
-        <textarea id="insNotes">${ins.notes || ''}</textarea>
+        <textarea id="insNotes">${escapeHTML(ins.notes || '')}</textarea>
       </div>
       <div class="form-actions">
-        <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+        <button type="button" data-click="closeModal" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Update Policy</button>
       </div>
     </form>
@@ -244,7 +254,7 @@ async function editInsurance(id) {
   openModal('Edit Insurance Policy', form);
 }
 
-async function deleteInsurance(id) {
+export async function deleteInsurance(id) {
   if (confirmAction('Are you sure you want to delete this insurance policy?')) {
     await db.delete('insurances', id);
     showToast('Insurance policy deleted successfully!');
