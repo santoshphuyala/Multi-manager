@@ -1,6 +1,18 @@
+import { db } from './db.js';
+import {
+  closeModal,
+  confirmAction,
+  createDateInput,
+  escapeHTML,
+  formatCurrency,
+  formatDate,
+  openModal,
+  showToast,
+} from './utils.js';
+import { todayISO } from './calendar.js';
 // Vehicle Manager Module
 
-async function loadVehicles() {
+export async function loadVehicles() {
   const vehicles = await db.getAll('vehicles');
   const container = document.getElementById('vehicleList');
 
@@ -9,80 +21,91 @@ async function loadVehicles() {
       <div class="empty-state">
         <div class="empty-state-icon">🚗</div>
         <p>No vehicles added yet</p>
-        <button onclick="showAddVehicle()" class="btn btn-primary">Add Your First Vehicle</button>
+        <button data-click="showAddVehicle" class="btn btn-primary">Add Your First Vehicle</button>
       </div>
     `;
     return;
   }
 
-  container.innerHTML = vehicles.map(vehicle => {
-    const totalExpenses = (vehicle.fuelLogs || []).reduce((sum, log) => sum + log.cost, 0) +
-                         (vehicle.maintenanceHistory || []).reduce((sum, m) => sum + m.cost, 0);
+  container.innerHTML = vehicles
+    .map((vehicle) => {
+      const totalExpenses =
+        (vehicle.fuelLogs || []).reduce((sum, log) => sum + log.cost, 0) +
+        (vehicle.maintenanceHistory || []).reduce((sum, m) => sum + m.cost, 0);
 
-    return `
+      return `
       <div class="item-card">
         <div class="vehicle-header">
-          <div class="vehicle-icon">${getVehicleIcon(vehicle.type)}</div>
+          <div class="vehicle-icon">${escapeHTML(getVehicleIcon(vehicle.type))}</div>
           <div class="vehicle-info">
-            <h3>${vehicle.make} ${vehicle.model}</h3>
-            <p>${vehicle.year} • ${vehicle.licensePlate}</p>
+            <h3>${escapeHTML(vehicle.make)} ${escapeHTML(vehicle.model)}</h3>
+            <p>${escapeHTML(vehicle.year)} • ${escapeHTML(vehicle.licensePlate)}</p>
           </div>
           <div class="item-actions">
-            <button class="icon-btn" onclick="addFuelLog(${vehicle.id})" title="Add Fuel">⛽</button>
-            <button class="icon-btn" onclick="addMaintenance(${vehicle.id})" title="Add Service">🔧</button>
-            <button class="icon-btn" onclick="editVehicle(${vehicle.id})" title="Edit">✏️</button>
-            <button class="icon-btn" onclick="deleteVehicle(${vehicle.id})" title="Delete">🗑️</button>
+            <button class="icon-btn" data-click="addFuelLog" data-arg0="${escapeHTML(vehicle.id)}" title="Add Fuel">⛽</button>
+            <button class="icon-btn" data-click="addMaintenance" data-arg0="${escapeHTML(vehicle.id)}" title="Add Service">🔧</button>
+            <button class="icon-btn" data-click="editVehicle" data-arg0="${escapeHTML(vehicle.id)}" title="Edit">✏️</button>
+            <button class="icon-btn" data-click="deleteVehicle" data-arg0="${escapeHTML(vehicle.id)}" title="Delete">🗑️</button>
           </div>
         </div>
         <div class="item-details">
-          <div class="item-detail"><strong>VIN:</strong> ${vehicle.vin || 'N/A'}</div>
-          <div class="item-detail"><strong>Current Odometer:</strong> ${vehicle.currentOdometer?.toLocaleString() || 0} ${vehicle.unit || 'km'}</div>
-          <div class="item-detail"><strong>Insurance Expiry:</strong> ${vehicle.insuranceExpiry ? formatDate(vehicle.insuranceExpiry) : 'Not set'}</div>
-          <div class="item-detail"><strong>Registration Expiry:</strong> ${vehicle.registrationExpiry ? formatDate(vehicle.registrationExpiry) : 'Not set'}</div>
-          <div class="item-detail"><strong>Total Expenses:</strong> ${formatCurrency(totalExpenses, vehicle.currency)}</div>
+          <div class="item-detail"><strong>VIN:</strong> ${escapeHTML(vehicle.vin || 'N/A')}</div>
+          <div class="item-detail"><strong>Current Odometer:</strong> ${escapeHTML(vehicle.currentOdometer?.toLocaleString() || 0)} ${escapeHTML(vehicle.unit || 'km')}</div>
+          <div class="item-detail"><strong>Insurance Expiry:</strong> ${escapeHTML(vehicle.insuranceExpiry ? formatDate(vehicle.insuranceExpiry) : 'Not set')}</div>
+          <div class="item-detail"><strong>Registration Expiry:</strong> ${escapeHTML(vehicle.registrationExpiry ? formatDate(vehicle.registrationExpiry) : 'Not set')}</div>
+          <div class="item-detail"><strong>Total Expenses:</strong> ${escapeHTML(formatCurrency(totalExpenses, vehicle.currency))}</div>
           
-          ${vehicle.maintenanceHistory && vehicle.maintenanceHistory.length > 0 ? `
+          ${
+            vehicle.maintenanceHistory && vehicle.maintenanceHistory.length > 0
+              ? `
             <div class="maintenance-list">
               <h4 style="margin-bottom: 0.5rem;">Recent Services</h4>
-              ${vehicle.maintenanceHistory.slice(-3).reverse().map(m => `
+              ${vehicle.maintenanceHistory
+                .slice(-3)
+                .reverse()
+                .map(
+                  (m) => `
                 <div class="maintenance-item">
                   <div>
-                    <strong>${m.type}</strong><br>
-                    <small>${formatDate(m.date)} • ${m.odometer.toLocaleString()} ${vehicle.unit}</small>
+                    <strong>${escapeHTML(m.type)}</strong><br>
+                    <small>${escapeHTML(formatDate(m.date))} • ${escapeHTML(m.odometer.toLocaleString())} ${escapeHTML(vehicle.unit)}</small>
                   </div>
                   <div style="text-align: right;">
-                    <strong>${formatCurrency(m.cost, vehicle.currency)}</strong>
+                    <strong>${escapeHTML(formatCurrency(m.cost, vehicle.currency))}</strong>
                   </div>
                 </div>
-              `).join('')}
-              <button onclick="viewVehicleDetails(${vehicle.id})" class="btn btn-secondary" style="width: 100%; margin-top: 0.5rem;">View All Details</button>
+              `,
+                )
+                .join('')}
+              <button data-click="viewVehicleDetails" data-arg0="${escapeHTML(vehicle.id)}" class="btn btn-secondary" style="width: 100%; margin-top: 0.5rem;">View All Details</button>
             </div>
-          ` : '<p style="color: var(--text-secondary); margin-top: 1rem;">No maintenance history yet</p>'}
+          `
+              : '<p style="color: var(--text-secondary); margin-top: 1rem;">No maintenance history yet</p>'
+          }
         </div>
       </div>
     `;
-  }).join('');
-
-  updateDashboard();
+    })
+    .join('');
 }
 
-function getVehicleIcon(type) {
+export function getVehicleIcon(type) {
   const icons = {
-    'Car': '🚗',
+    Car: '🚗',
     'Electric Vehicle': '🚗',
-    'Motorcycle': '🏍️',
-    'Truck': '🚚',
-    'SUV': '🚙',
-    'Van': '🚐',
-    'Bicycle': '🚲',
-    'Scooter': '🛵'
+    Motorcycle: '🏍️',
+    Truck: '🚚',
+    SUV: '🚙',
+    Van: '🚐',
+    Bicycle: '🚲',
+    Scooter: '🛵',
   };
   return icons[type] || '🚗';
 }
 
-function showAddVehicle() {
+export function showAddVehicle() {
   const form = `
-    <form onsubmit="saveVehicle(event)">
+    <form data-submit="saveVehicle" data-arg0="event">
       <div class="form-group">
         <label for="vehType">Vehicle Type *</label>
         <select id="vehType" required>
@@ -106,7 +129,7 @@ function showAddVehicle() {
       </div>
       <div class="form-group">
         <label for="vehYear">Year *</label>
-        <input type="number" id="vehYear" min="1900" max="${new Date().getFullYear() + 1}" required>
+        <input type="number" id="vehYear" min="1900" max="${escapeHTML(new Date().getFullYear() + 1)}" required>
       </div>
       <div class="form-group">
         <label for="vehLicense">License Plate *</label>
@@ -145,7 +168,7 @@ function showAddVehicle() {
         <textarea id="vehNotes" placeholder="Additional information..."></textarea>
       </div>
       <div class="form-actions">
-        <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+        <button type="button" data-click="closeModal" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Save Vehicle</button>
       </div>
     </form>
@@ -154,7 +177,7 @@ function showAddVehicle() {
   openModal('Add Vehicle', form);
 }
 
-async function saveVehicle(event) {
+export async function saveVehicle(event) {
   event.preventDefault();
 
   const vehicle = {
@@ -171,7 +194,7 @@ async function saveVehicle(event) {
     registrationExpiry: document.getElementById('vehRegistrationExpiry').value || null,
     notes: document.getElementById('vehNotes').value,
     fuelLogs: [],
-    maintenanceHistory: []
+    maintenanceHistory: [],
   };
 
   const id = document.getElementById('vehId')?.value;
@@ -196,15 +219,15 @@ async function saveVehicle(event) {
   }
 }
 
-async function addFuelLog(id) {
+export async function addFuelLog(id) {
   const vehicle = await db.get('vehicles', id);
 
   const form = `
-    <form onsubmit="saveFuelLog(event, ${id})">
-      ${createDateInput('fuelDate', 'Date *', new Date().toISOString().split('T')[0])}
+    <form data-submit="saveFuelLog" data-arg0="event" data-arg1="${escapeHTML(id)}">
+      ${createDateInput('fuelDate', 'Date *', todayISO())}
       <div class="form-group">
         <label for="fuelOdometer">Odometer Reading *</label>
-        <input type="number" id="fuelOdometer" min="0" value="${vehicle.currentOdometer}" required>
+        <input type="number" id="fuelOdometer" min="0" value="${escapeHTML(vehicle.currentOdometer)}" required>
       </div>
       <div class="form-group">
         <label for="fuelAmount">Fuel Amount (Liters/Gallons) *</label>
@@ -225,7 +248,7 @@ async function addFuelLog(id) {
         </label>
       </div>
       <div class="form-actions">
-        <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+        <button type="button" data-click="closeModal" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Add Fuel Log</button>
       </div>
     </form>
@@ -234,7 +257,7 @@ async function addFuelLog(id) {
   openModal('Add Fuel Log', form);
 }
 
-async function saveFuelLog(event, vehicleId) {
+export async function saveFuelLog(event, vehicleId) {
   event.preventDefault();
 
   const vehicle = await db.get('vehicles', vehicleId);
@@ -245,7 +268,7 @@ async function saveFuelLog(event, vehicleId) {
     amount: parseFloat(document.getElementById('fuelAmount').value),
     cost: parseFloat(document.getElementById('fuelCost').value),
     station: document.getElementById('fuelStation').value,
-    fullTank: document.getElementById('fuelFullTank').checked
+    fullTank: document.getElementById('fuelFullTank').checked,
   };
 
   if (!vehicle.fuelLogs) vehicle.fuelLogs = [];
@@ -258,12 +281,12 @@ async function saveFuelLog(event, vehicleId) {
   loadVehicles();
 }
 
-async function addMaintenance(id) {
+export async function addMaintenance(id) {
   const vehicle = await db.get('vehicles', id);
 
   const form = `
-    <form onsubmit="saveMaintenance(event, ${id})">
-      ${createDateInput('maintDate', 'Date *', new Date().toISOString().split('T')[0])}
+    <form data-submit="saveMaintenance" data-arg0="event" data-arg1="${escapeHTML(id)}">
+      ${createDateInput('maintDate', 'Date *', todayISO())}
       <div class="form-group">
         <label for="maintType">Service Type *</label>
         <select id="maintType" required>
@@ -280,7 +303,7 @@ async function addMaintenance(id) {
       </div>
       <div class="form-group">
         <label for="maintOdometer">Odometer Reading *</label>
-        <input type="number" id="maintOdometer" min="0" value="${vehicle.currentOdometer}" required>
+        <input type="number" id="maintOdometer" min="0" value="${escapeHTML(vehicle.currentOdometer)}" required>
       </div>
       <div class="form-group">
         <label for="maintCost">Cost *</label>
@@ -295,7 +318,7 @@ async function addMaintenance(id) {
         <textarea id="maintNotes" placeholder="Details about the service..."></textarea>
       </div>
       <div class="form-actions">
-        <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+        <button type="button" data-click="closeModal" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Add Service Record</button>
       </div>
     </form>
@@ -304,7 +327,7 @@ async function addMaintenance(id) {
   openModal('Add Maintenance', form);
 }
 
-async function saveMaintenance(event, vehicleId) {
+export async function saveMaintenance(event, vehicleId) {
   event.preventDefault();
 
   const vehicle = await db.get('vehicles', vehicleId);
@@ -315,7 +338,7 @@ async function saveMaintenance(event, vehicleId) {
     odometer: parseFloat(document.getElementById('maintOdometer').value),
     cost: parseFloat(document.getElementById('maintCost').value),
     provider: document.getElementById('maintProvider').value,
-    notes: document.getElementById('maintNotes').value
+    notes: document.getElementById('maintNotes').value,
   };
 
   if (!vehicle.maintenanceHistory) vehicle.maintenanceHistory = [];
@@ -328,7 +351,7 @@ async function saveMaintenance(event, vehicleId) {
   loadVehicles();
 }
 
-async function viewVehicleDetails(id) {
+export async function viewVehicleDetails(id) {
   const vehicle = await db.get('vehicles', id);
 
   const totalFuelCost = (vehicle.fuelLogs || []).reduce((sum, log) => sum + log.cost, 0);
@@ -336,71 +359,91 @@ async function viewVehicleDetails(id) {
 
   let content = `
     <div class="vehicle-header">
-      <div class="vehicle-icon" style="font-size: 4rem;">${getVehicleIcon(vehicle.type)}</div>
+      <div class="vehicle-icon" style="font-size: 4rem;">${escapeHTML(getVehicleIcon(vehicle.type))}</div>
       <div class="vehicle-info">
-        <h3>${vehicle.make} ${vehicle.model} ${vehicle.year}</h3>
-        <p>${vehicle.licensePlate}</p>
+        <h3>${escapeHTML(vehicle.make)} ${escapeHTML(vehicle.model)} ${escapeHTML(vehicle.year)}</h3>
+        <p>${escapeHTML(vehicle.licensePlate)}</p>
       </div>
     </div>
     <div class="item-details" style="margin-top: 1rem;">
       <h4>Summary</h4>
-      <div class="item-detail"><strong>Total Fuel Expenses:</strong> ${formatCurrency(totalFuelCost, vehicle.currency)}</div>
-      <div class="item-detail"><strong>Total Maintenance:</strong> ${formatCurrency(totalMaintenanceCost, vehicle.currency)}</div>
-      <div class="item-detail"><strong>Total Expenses:</strong> ${formatCurrency(totalFuelCost + totalMaintenanceCost, vehicle.currency)}</div>
+      <div class="item-detail"><strong>Total Fuel Expenses:</strong> ${escapeHTML(formatCurrency(totalFuelCost, vehicle.currency))}</div>
+      <div class="item-detail"><strong>Total Maintenance:</strong> ${escapeHTML(formatCurrency(totalMaintenanceCost, vehicle.currency))}</div>
+      <div class="item-detail"><strong>Total Expenses:</strong> ${escapeHTML(formatCurrency(totalFuelCost + totalMaintenanceCost, vehicle.currency))}</div>
       
-      <h4 style="margin-top: 1.5rem;">Fuel Logs (${vehicle.fuelLogs?.length || 0})</h4>
-      ${vehicle.fuelLogs && vehicle.fuelLogs.length > 0 ? `
+      <h4 style="margin-top: 1.5rem;">Fuel Logs (${escapeHTML(vehicle.fuelLogs?.length || 0)})</h4>
+      ${
+        vehicle.fuelLogs && vehicle.fuelLogs.length > 0
+          ? `
         <div class="maintenance-list">
-          ${vehicle.fuelLogs.slice(-10).reverse().map(log => `
+          ${vehicle.fuelLogs
+            .slice(-10)
+            .reverse()
+            .map(
+              (log) => `
             <div class="maintenance-item">
               <div>
-                <strong>${formatDate(log.date)}</strong><br>
-                <small>${log.amount} L • ${log.odometer.toLocaleString()} ${vehicle.unit}</small><br>
-                <small>${log.station || 'N/A'}</small>
+                <strong>${escapeHTML(formatDate(log.date))}</strong><br>
+                <small>${escapeHTML(log.amount)} L • ${escapeHTML(log.odometer.toLocaleString())} ${escapeHTML(vehicle.unit)}</small><br>
+                <small>${escapeHTML(log.station || 'N/A')}</small>
               </div>
               <div style="text-align: right;">
-                <strong>${formatCurrency(log.cost, vehicle.currency)}</strong>
+                <strong>${escapeHTML(formatCurrency(log.cost, vehicle.currency))}</strong>
               </div>
             </div>
-          `).join('')}
+          `,
+            )
+            .join('')}
         </div>
-      ` : '<p style="text-align: center; color: var(--text-secondary);">No fuel logs yet</p>'}
+      `
+          : '<p style="text-align: center; color: var(--text-secondary);">No fuel logs yet</p>'
+      }
       
-      <h4 style="margin-top: 1.5rem;">Maintenance History (${vehicle.maintenanceHistory?.length || 0})</h4>
-      ${vehicle.maintenanceHistory && vehicle.maintenanceHistory.length > 0 ? `
+      <h4 style="margin-top: 1.5rem;">Maintenance History (${escapeHTML(vehicle.maintenanceHistory?.length || 0)})</h4>
+      ${
+        vehicle.maintenanceHistory && vehicle.maintenanceHistory.length > 0
+          ? `
         <div class="maintenance-list">
-          ${vehicle.maintenanceHistory.slice().reverse().map(m => `
+          ${vehicle.maintenanceHistory
+            .slice()
+            .reverse()
+            .map(
+              (m) => `
             <div class="maintenance-item">
               <div>
-                <strong>${m.type}</strong><br>
-                <small>${formatDate(m.date)} • ${m.odometer.toLocaleString()} ${vehicle.unit}</small><br>
-                <small>${m.provider || 'N/A'}</small>
-                ${m.notes ? `<br><small>${m.notes}</small>` : ''}
+                <strong>${escapeHTML(m.type)}</strong><br>
+                <small>${escapeHTML(formatDate(m.date))} • ${escapeHTML(m.odometer.toLocaleString())} ${escapeHTML(vehicle.unit)}</small><br>
+                <small>${escapeHTML(m.provider || 'N/A')}</small>
+                ${m.notes ? `<br><small>${escapeHTML(m.notes)}</small>` : ''}
               </div>
               <div style="text-align: right;">
-                <strong>${formatCurrency(m.cost, vehicle.currency)}</strong>
+                <strong>${escapeHTML(formatCurrency(m.cost, vehicle.currency))}</strong>
               </div>
             </div>
-          `).join('')}
+          `,
+            )
+            .join('')}
         </div>
-      ` : '<p style="text-align: center; color: var(--text-secondary);">No maintenance history yet</p>'}
+      `
+          : '<p style="text-align: center; color: var(--text-secondary);">No maintenance history yet</p>'
+      }
     </div>
   `;
 
   openModal(`${vehicle.make} ${vehicle.model} - Details`, content);
 }
 
-async function editVehicle(id) {
+export async function editVehicle(id) {
   const vehicle = await db.get('vehicles', id);
 
   const form = `
-    <form onsubmit="saveVehicle(event)">
-      <input type="hidden" id="vehId" value="${vehicle.id}">
+    <form data-submit="saveVehicle" data-arg0="event">
+      <input type="hidden" id="vehId" value="${escapeHTML(vehicle.id)}">
       <div class="form-group">
         <label for="vehType">Vehicle Type *</label>
         <select id="vehType" required>
           <option value="Car" ${vehicle.type === 'Car' ? 'selected' : ''}>Car</option>
-          <option value="Electric Vehicle" ${vehicle.type === 'Electric vehicle' ? 'selected' : ''}> EV Car</option>
+          <option value="Electric Vehicle" ${vehicle.type === 'Electric Vehicle' ? 'selected' : ''}> EV Car</option>
           <option value="SUV" ${vehicle.type === 'SUV' ? 'selected' : ''}>SUV</option>
           <option value="Truck" ${vehicle.type === 'Truck' ? 'selected' : ''}>Truck</option>
           <option value="Motorcycle" ${vehicle.type === 'Motorcycle' ? 'selected' : ''}>Motorcycle</option>
@@ -411,27 +454,27 @@ async function editVehicle(id) {
       </div>
       <div class="form-group">
         <label for="vehMake">Make *</label>
-        <input type="text" id="vehMake" value="${vehicle.make}" required>
+        <input type="text" id="vehMake" value="${escapeHTML(vehicle.make)}" required>
       </div>
       <div class="form-group">
         <label for="vehModel">Model *</label>
-        <input type="text" id="vehModel" value="${vehicle.model}" required>
+        <input type="text" id="vehModel" value="${escapeHTML(vehicle.model)}" required>
       </div>
       <div class="form-group">
         <label for="vehYear">Year *</label>
-        <input type="number" id="vehYear" value="${vehicle.year}" min="1900" max="${new Date().getFullYear() + 1}" required>
+        <input type="number" id="vehYear" value="${escapeHTML(vehicle.year)}" min="1900" max="${escapeHTML(new Date().getFullYear() + 1)}" required>
       </div>
       <div class="form-group">
         <label for="vehLicense">License Plate *</label>
-        <input type="text" id="vehLicense" value="${vehicle.licensePlate}" required>
+        <input type="text" id="vehLicense" value="${escapeHTML(vehicle.licensePlate)}" required>
       </div>
       <div class="form-group">
         <label for="vehVin">VIN</label>
-        <input type="text" id="vehVin" value="${vehicle.vin || ''}">
+        <input type="text" id="vehVin" value="${escapeHTML(vehicle.vin || '')}">
       </div>
       <div class="form-group">
         <label for="vehOdometer">Current Odometer Reading</label>
-        <input type="number" id="vehOdometer" value="${vehicle.currentOdometer || 0}" min="0">
+        <input type="number" id="vehOdometer" value="${escapeHTML(vehicle.currentOdometer || 0)}" min="0">
       </div>
       <div class="form-group">
         <label for="vehUnit">Distance Unit</label>
@@ -455,10 +498,10 @@ async function editVehicle(id) {
       ${createDateInput('vehRegistrationExpiry', 'Registration Expiry Date', vehicle.registrationExpiry || '')}
       <div class="form-group">
         <label for="vehNotes">Notes</label>
-        <textarea id="vehNotes">${vehicle.notes || ''}</textarea>
+        <textarea id="vehNotes">${escapeHTML(vehicle.notes || '')}</textarea>
       </div>
       <div class="form-actions">
-        <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+        <button type="button" data-click="closeModal" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Update Vehicle</button>
       </div>
     </form>
@@ -467,7 +510,7 @@ async function editVehicle(id) {
   openModal('Edit Vehicle', form);
 }
 
-async function deleteVehicle(id) {
+export async function deleteVehicle(id) {
   if (confirmAction('Are you sure you want to delete this vehicle and all its records?')) {
     await db.delete('vehicles', id);
     showToast('Vehicle deleted successfully!');

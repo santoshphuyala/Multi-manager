@@ -1,6 +1,16 @@
+import { db } from './db.js';
+import {
+  closeModal,
+  confirmAction,
+  createDateInput,
+  escapeHTML,
+  formatDate,
+  openModal,
+  showToast,
+} from './utils.js';
 // Medicine Tracker Module
 
-async function loadMedicines() {
+export async function loadMedicines() {
   const medicines = await db.getAll('medicines');
   const container = document.getElementById('medicineList');
 
@@ -9,27 +19,29 @@ async function loadMedicines() {
       <div class="empty-state">
         <div class="empty-state-icon">💊</div>
         <p>No medicines tracked yet</p>
-        <button onclick="showAddMedicine()" class="btn btn-primary">Add Your First Medicine</button>
+        <button data-click="showAddMedicine" class="btn btn-primary">Add Your First Medicine</button>
       </div>
     `;
     return;
   }
 
-  container.innerHTML = medicines.map(med => `
+  container.innerHTML = medicines
+    .map(
+      (med) => `
     <div class="item-card">
       <div class="item-header">
-        <h3 class="item-title">${med.name}</h3>
+        <h3 class="item-title">${escapeHTML(med.name)}</h3>
         <div class="item-actions">
-          <button class="icon-btn" onclick="editMedicine(${med.id})" title="Edit">✏️</button>
-          <button class="icon-btn" onclick="deleteMedicine(${med.id})" title="Delete">🗑️</button>
+          <button class="icon-btn" data-click="editMedicine" data-arg0="${escapeHTML(med.id)}" title="Edit">✏️</button>
+          <button class="icon-btn" data-click="deleteMedicine" data-arg0="${escapeHTML(med.id)}" title="Delete">🗑️</button>
         </div>
       </div>
       <div class="item-details">
-        <div class="item-detail"><strong>Dosage:</strong> ${med.dosage}</div>
-        <div class="item-detail"><strong>Frequency:</strong> ${med.frequency}</div>
-        <div class="item-detail"><strong>Start Date:</strong> ${formatDate(med.startDate)}</div>
-        ${med.endDate ? `<div class="item-detail"><strong>End Date:</strong> ${formatDate(med.endDate)}</div>` : ''}
-        ${med.notes ? `<div class="item-detail"><strong>Notes:</strong> ${med.notes}</div>` : ''}
+        <div class="item-detail"><strong>Dosage:</strong> ${escapeHTML(med.dosage)}</div>
+        <div class="item-detail"><strong>Frequency:</strong> ${escapeHTML(med.frequency)}</div>
+        <div class="item-detail"><strong>Start Date:</strong> ${escapeHTML(formatDate(med.startDate))}</div>
+        ${med.endDate ? `<div class="item-detail"><strong>End Date:</strong> ${escapeHTML(formatDate(med.endDate))}</div>` : ''}
+        ${med.notes ? `<div class="item-detail"><strong>Notes:</strong> ${escapeHTML(med.notes)}</div>` : ''}
         <div class="item-detail">
           <span class="item-badge ${med.active ? 'badge-active' : 'badge-inactive'}">
             ${med.active ? 'Active' : 'Inactive'}
@@ -37,14 +49,14 @@ async function loadMedicines() {
         </div>
       </div>
     </div>
-  `).join('');
-
-  updateDashboard();
+  `,
+    )
+    .join('');
 }
 
-function showAddMedicine() {
+export function showAddMedicine() {
   const form = `
-    <form onsubmit="saveMedicine(event)">
+    <form data-submit="saveMedicine" data-arg0="event">
       <div class="form-group">
         <label for="medName">Medicine Name *</label>
         <input type="text" id="medName" required>
@@ -80,7 +92,7 @@ function showAddMedicine() {
         </label>
       </div>
       <div class="form-actions">
-        <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+        <button type="button" data-click="closeModal" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Save Medicine</button>
       </div>
     </form>
@@ -89,7 +101,7 @@ function showAddMedicine() {
   openModal('Add Medicine', form);
 }
 
-async function saveMedicine(event) {
+export async function saveMedicine(event) {
   event.preventDefault();
 
   const medicine = {
@@ -99,7 +111,7 @@ async function saveMedicine(event) {
     startDate: document.getElementById('medStartDate').value,
     endDate: document.getElementById('medEndDate').value || null,
     notes: document.getElementById('medNotes').value,
-    active: document.getElementById('medActive').checked
+    active: document.getElementById('medActive').checked,
   };
 
   const id = document.getElementById('medId')?.value;
@@ -121,19 +133,19 @@ async function saveMedicine(event) {
   }
 }
 
-async function editMedicine(id) {
+export async function editMedicine(id) {
   const medicine = await db.get('medicines', id);
 
   const form = `
-    <form onsubmit="saveMedicine(event)">
-      <input type="hidden" id="medId" value="${medicine.id}">
+    <form data-submit="saveMedicine" data-arg0="event">
+      <input type="hidden" id="medId" value="${escapeHTML(medicine.id)}">
       <div class="form-group">
         <label for="medName">Medicine Name *</label>
-        <input type="text" id="medName" value="${medicine.name}" required>
+        <input type="text" id="medName" value="${escapeHTML(medicine.name)}" required>
       </div>
       <div class="form-group">
         <label for="medDosage">Dosage *</label>
-        <input type="text" id="medDosage" value="${medicine.dosage}" required>
+        <input type="text" id="medDosage" value="${escapeHTML(medicine.dosage)}" required>
       </div>
       <div class="form-group">
         <label for="medFrequency">Frequency *</label>
@@ -153,7 +165,7 @@ async function editMedicine(id) {
       ${createDateInput('medEndDate', 'End Date (Optional)', medicine.endDate || '')}
       <div class="form-group">
         <label for="medNotes">Notes</label>
-        <textarea id="medNotes">${medicine.notes || ''}</textarea>
+        <textarea id="medNotes">${escapeHTML(medicine.notes || '')}</textarea>
       </div>
       <div class="form-group">
         <label>
@@ -162,7 +174,7 @@ async function editMedicine(id) {
         </label>
       </div>
       <div class="form-actions">
-        <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+        <button type="button" data-click="closeModal" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Update Medicine</button>
       </div>
     </form>
@@ -171,7 +183,7 @@ async function editMedicine(id) {
   openModal('Edit Medicine', form);
 }
 
-async function deleteMedicine(id) {
+export async function deleteMedicine(id) {
   if (confirmAction('Are you sure you want to delete this medicine?')) {
     await db.delete('medicines', id);
     showToast('Medicine deleted successfully!');

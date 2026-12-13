@@ -1,8 +1,18 @@
+import { db } from './db.js';
+import {
+  closeModal,
+  confirmAction,
+  createDateInput,
+  escapeHTML,
+  formatDate,
+  openModal,
+  showToast,
+} from './utils.js';
 // Custom Tracker Module - Flexible User-Defined Categories
 
 let activeCustomCategory = null;
 
-async function loadCustomCategories() {
+export async function loadCustomCategories() {
   const categories = await db.getAll('customCategories');
   const items = await db.getAll('customItems');
   const container = document.getElementById('customCategories');
@@ -11,45 +21,45 @@ async function loadCustomCategories() {
     container.innerHTML = `
       <div class="empty-category">
         <p>No custom categories created yet</p>
-        <button onclick="showAddCustomCategory()" class="btn btn-primary">Create Your First Category</button>
+        <button data-click="showAddCustomCategory" class="btn btn-primary">Create Your First Category</button>
       </div>
     `;
     document.getElementById('customItemList').innerHTML = '';
     return;
   }
 
-  container.innerHTML = categories.map(cat => {
-    const catItems = items.filter(item => item.categoryId === cat.id);
-    return `
-      <div class="category-card ${activeCustomCategory === cat.id ? 'active' : ''}" onclick="selectCategory(${cat.id})">
+  container.innerHTML = categories
+    .map((cat) => {
+      const catItems = items.filter((item) => item.categoryId === cat.id);
+      return `
+      <div class="category-card ${activeCustomCategory === cat.id ? 'active' : ''}" data-click="selectCategory" data-arg0="${escapeHTML(cat.id)}">
         <div class="category-actions">
-          <button class="icon-btn" onclick="event.stopPropagation(); editCategory(${cat.id})" title="Edit">✏️</button>
-          <button class="icon-btn" onclick="event.stopPropagation(); deleteCategory(${cat.id})" title="Delete">🗑️</button>
+          <button class="icon-btn" data-click="editCategory" data-arg0="${escapeHTML(cat.id)}" title="Edit">✏️</button>
+          <button class="icon-btn" data-click="deleteCategory" data-arg0="${escapeHTML(cat.id)}" title="Delete">🗑️</button>
         </div>
-        <div class="category-icon">${cat.icon || '📋'}</div>
-        <div class="category-name">${cat.name}</div>
-        <div class="category-count">${catItems.length} items</div>
+        <div class="category-icon">${escapeHTML(cat.icon || '📋')}</div>
+        <div class="category-name">${escapeHTML(cat.name)}</div>
+        <div class="category-count">${escapeHTML(catItems.length)} items</div>
       </div>
     `;
-  }).join('');
+    })
+    .join('');
 
   if (activeCustomCategory) {
     loadCustomItems(activeCustomCategory);
   } else if (categories.length > 0) {
     selectCategory(categories[0].id);
   }
-
-  updateDashboard();
 }
 
-async function selectCategory(categoryId) {
+export async function selectCategory(categoryId) {
   activeCustomCategory = categoryId;
 
   // Update UI
-  document.querySelectorAll('.category-card').forEach(card => card.classList.remove('active'));
+  document.querySelectorAll('.category-card').forEach((card) => card.classList.remove('active'));
   const cards = document.querySelectorAll('.category-card');
-  cards.forEach(card => {
-    if (card.onclick && card.onclick.toString().includes(categoryId)) {
+  cards.forEach((card) => {
+    if (Number(card.dataset.arg0) === categoryId) {
       card.classList.add('active');
     }
   });
@@ -57,10 +67,10 @@ async function selectCategory(categoryId) {
   loadCustomItems(categoryId);
 }
 
-async function loadCustomItems(categoryId) {
+export async function loadCustomItems(categoryId) {
   const category = await db.get('customCategories', categoryId);
   const allItems = await db.getAll('customItems');
-  const items = allItems.filter(item => item.categoryId === categoryId);
+  const items = allItems.filter((item) => item.categoryId === categoryId);
 
   const container = document.getElementById('customItemList');
 
@@ -69,9 +79,9 @@ async function loadCustomItems(categoryId) {
   if (items.length === 0) {
     container.innerHTML = `
       <div class="empty-state">
-        <div class="empty-state-icon">${category.icon || '📋'}</div>
-        <p>No items in ${category.name} yet</p>
-        <button onclick="showAddCustomItem(${categoryId})" class="btn btn-primary">Add First Item</button>
+        <div class="empty-state-icon">${escapeHTML(category.icon || '📋')}</div>
+        <p>No items in ${escapeHTML(category.name)} yet</p>
+        <button data-click="showAddCustomItem" data-arg0="${escapeHTML(categoryId)}" class="btn btn-primary">Add First Item</button>
       </div>
     `;
     return;
@@ -79,30 +89,38 @@ async function loadCustomItems(categoryId) {
 
   container.innerHTML = `
     <div class="module-header">
-      <h3>${category.name}</h3>
-      <button onclick="showAddCustomItem(${categoryId})" class="btn btn-primary">+ Add Item</button>
+      <h3>${escapeHTML(category.name)}</h3>
+      <button data-click="showAddCustomItem" data-arg0="${escapeHTML(categoryId)}" class="btn btn-primary">+ Add Item</button>
     </div>
-    ${items.map(item => `
+    ${items
+      .map(
+        (item) => `
       <div class="item-card">
         <div class="item-header">
-          <h3 class="item-title">${item.title || 'Untitled'}</h3>
+          <h3 class="item-title">${escapeHTML(item.title || 'Untitled')}</h3>
           <div class="item-actions">
-            <button class="icon-btn" onclick="editCustomItem(${item.id})" title="Edit">✏️</button>
-            <button class="icon-btn" onclick="deleteCustomItem(${item.id})" title="Delete">🗑️</button>
+            <button class="icon-btn" data-click="editCustomItem" data-arg0="${escapeHTML(item.id)}" title="Edit">✏️</button>
+            <button class="icon-btn" data-click="deleteCustomItem" data-arg0="${escapeHTML(item.id)}" title="Delete">🗑️</button>
           </div>
         </div>
         <div class="item-details">
-          ${Object.keys(item.data || {}).map(key => `
-            <div class="item-detail"><strong>${key}:</strong> ${formatCustomValue(item.data[key])}</div>
-          `).join('')}
-          ${item.createdAt ? `<div class="item-detail"><small>Created: ${formatDate(item.createdAt)}</small></div>` : ''}
+          ${Object.keys(item.data || {})
+            .map(
+              (key) => `
+            <div class="item-detail"><strong>${escapeHTML(key)}:</strong> ${escapeHTML(formatCustomValue(item.data[key]))}</div>
+          `,
+            )
+            .join('')}
+          ${item.createdAt ? `<div class="item-detail"><small>Created: ${escapeHTML(formatDate(item.createdAt))}</small></div>` : ''}
         </div>
       </div>
-    `).join('')}
+    `,
+      )
+      .join('')}
   `;
 }
 
-function formatCustomValue(value) {
+export function formatCustomValue(value) {
   if (value === null || value === undefined || value === '') return 'N/A';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (typeof value === 'number') return value.toLocaleString();
@@ -111,9 +129,9 @@ function formatCustomValue(value) {
   return value;
 }
 
-function showAddCustomCategory() {
+export function showAddCustomCategory() {
   const form = `
-    <form onsubmit="saveCustomCategory(event)">
+    <form data-submit="saveCustomCategory" data-arg0="event">
       <div class="form-group">
         <label for="catName">Category Name *</label>
         <input type="text" id="catName" placeholder="e.g., Books, Plants, Collections" required>
@@ -140,13 +158,13 @@ function showAddCustomCategory() {
               <option value="textarea">Long Text</option>
               <option value="checkbox">Yes/No</option>
             </select>
-            <button type="button" onclick="removeCustomField(this)" class="btn btn-danger">−</button>
+            <button type="button" data-click="removeCustomField" data-arg0="this" class="btn btn-danger">−</button>
           </div>
         </div>
-        <button type="button" onclick="addCustomField()" class="btn btn-secondary">+ Add Field</button>
+        <button type="button" data-click="addCustomField" class="btn btn-secondary">+ Add Field</button>
       </div>
       <div class="form-actions">
-        <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+        <button type="button" data-click="closeModal" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Create Category</button>
       </div>
     </form>
@@ -155,7 +173,7 @@ function showAddCustomCategory() {
   openModal('Create Custom Category', form);
 }
 
-function addCustomField() {
+export function addCustomField() {
   const list = document.getElementById('customFieldsList');
   const item = document.createElement('div');
   item.className = 'participant-item';
@@ -168,12 +186,12 @@ function addCustomField() {
       <option value="textarea">Long Text</option>
       <option value="checkbox">Yes/No</option>
     </select>
-    <button type="button" onclick="removeCustomField(this)" class="btn btn-danger">−</button>
+    <button type="button" data-click="removeCustomField" data-arg0="this" class="btn btn-danger">−</button>
   `;
   list.appendChild(item);
 }
 
-function removeCustomField(btn) {
+export function removeCustomField(btn) {
   if (document.querySelectorAll('#customFieldsList .participant-item').length > 1) {
     btn.parentElement.remove();
   } else {
@@ -181,20 +199,22 @@ function removeCustomField(btn) {
   }
 }
 
-async function saveCustomCategory(event) {
+export async function saveCustomCategory(event) {
   event.preventDefault();
 
   const fieldItems = document.querySelectorAll('#customFieldsList .participant-item');
-  const fields = Array.from(fieldItems).map(item => ({
+  const fields = Array.from(fieldItems).map((item) => ({
     name: item.querySelector('.field-name').value,
-    type: item.querySelector('.field-type').value
+    type: item.querySelector('.field-type').value,
   }));
 
+  if (new Set(fields.map((f) => f.name)).size !== fields.length)
+    return showToast('Use distinct field names');
   const category = {
     name: document.getElementById('catName').value,
     icon: document.getElementById('catIcon').value || '📋',
     description: document.getElementById('catDescription').value,
-    fields: fields
+    fields: fields,
   };
 
   const id = document.getElementById('catId')?.value;
@@ -217,37 +237,37 @@ async function saveCustomCategory(event) {
   }
 }
 
-async function showAddCustomItem(categoryId) {
+export async function showAddCustomItem(categoryId) {
   const category = await db.get('customCategories', categoryId);
 
   let formFields = '';
-  category.fields.forEach(field => {
-    const fieldId = `field_${field.name.replace(/\s+/g, '_')}`;
+  category.fields.forEach((field, index) => {
+    const fieldId = `field_${index}`;
     switch (field.type) {
       case 'text':
         formFields += `
           <div class="form-group">
-            <label for="${fieldId}">${field.name}</label>
-            <input type="text" id="${fieldId}" data-field-name="${field.name}">
+            <label for="${escapeHTML(fieldId)}">${escapeHTML(field.name)}</label>
+            <input type="text" id="${escapeHTML(fieldId)}" data-field-name="${escapeHTML(field.name)}">
           </div>
         `;
         break;
       case 'number':
         formFields += `
           <div class="form-group">
-            <label for="${fieldId}">${field.name}</label>
-            <input type="number" id="${fieldId}" data-field-name="${field.name}" step="any">
+            <label for="${escapeHTML(fieldId)}">${escapeHTML(field.name)}</label>
+            <input type="number" id="${escapeHTML(fieldId)}" data-field-name="${escapeHTML(field.name)}" step="any">
           </div>
         `;
         break;
       case 'date':
-        formFields += createDateInput(fieldId, field.name).replace('</div>', `data-field-name="${field.name}"></div>`);
+        formFields += createDateInput(fieldId, field.name);
         break;
       case 'textarea':
         formFields += `
           <div class="form-group">
-            <label for="${fieldId}">${field.name}</label>
-            <textarea id="${fieldId}" data-field-name="${field.name}"></textarea>
+            <label for="${escapeHTML(fieldId)}">${escapeHTML(field.name)}</label>
+            <textarea id="${escapeHTML(fieldId)}" data-field-name="${escapeHTML(field.name)}"></textarea>
           </div>
         `;
         break;
@@ -255,8 +275,8 @@ async function showAddCustomItem(categoryId) {
         formFields += `
           <div class="form-group">
             <label>
-              <input type="checkbox" id="${fieldId}" data-field-name="${field.name}">
-              ${field.name}
+              <input type="checkbox" id="${escapeHTML(fieldId)}" data-field-name="${escapeHTML(field.name)}">
+              ${escapeHTML(field.name)}
             </label>
           </div>
         `;
@@ -265,14 +285,14 @@ async function showAddCustomItem(categoryId) {
   });
 
   const form = `
-    <form onsubmit="saveCustomItem(event, ${categoryId})">
+    <form data-submit="saveCustomItem" data-arg0="event" data-arg1="${escapeHTML(categoryId)}">
       <div class="form-group">
         <label for="itemTitle">Title *</label>
         <input type="text" id="itemTitle" placeholder="Item name/title" required>
       </div>
       ${formFields}
       <div class="form-actions">
-        <button type="button" onclick="closeModal(); loadCustomItems(${categoryId})" class="btn btn-secondary">Cancel</button>
+        <button type="button" data-click="backToCustom" data-arg0="${escapeHTML(categoryId)}" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Save Item</button>
       </div>
     </form>
@@ -281,16 +301,15 @@ async function showAddCustomItem(categoryId) {
   openModal(`Add ${category.name} Item`, form);
 }
 
-async function saveCustomItem(event, categoryId) {
+export async function saveCustomItem(event, categoryId) {
   event.preventDefault();
 
   const category = await db.get('customCategories', categoryId);
-  const data = {};
+  const data = Object.create(null);
 
-  category.fields.forEach(field => {
-    const fieldId = `field_${field.name.replace(/\s+/g, '_')}`;
-    const input = document.getElementById(fieldId) ||
-                 document.querySelector(`[data-field-name="${field.name}"]`);
+  category.fields.forEach((field, index) => {
+    const fieldId = `field_${index}`;
+    const input = document.getElementById(fieldId);
 
     if (input) {
       if (field.type === 'checkbox') {
@@ -306,7 +325,7 @@ async function saveCustomItem(event, categoryId) {
   const item = {
     categoryId: categoryId,
     title: document.getElementById('itemTitle').value,
-    data: data
+    data: data,
   };
 
   const id = document.getElementById('itemId')?.value;
@@ -328,30 +347,32 @@ async function saveCustomItem(event, categoryId) {
   }
 }
 
-async function editCategory(id) {
+export async function editCategory(id) {
   const category = await db.get('customCategories', id);
 
   const form = `
-    <form onsubmit="saveCustomCategory(event)">
-      <input type="hidden" id="catId" value="${category.id}">
+    <form data-submit="saveCustomCategory" data-arg0="event">
+      <input type="hidden" id="catId" value="${escapeHTML(category.id)}">
       <div class="form-group">
         <label for="catName">Category Name *</label>
-        <input type="text" id="catName" value="${category.name}" required>
+        <input type="text" id="catName" value="${escapeHTML(category.name)}" required>
       </div>
       <div class="form-group">
         <label for="catIcon">Icon (Emoji)</label>
-        <input type="text" id="catIcon" value="${category.icon}" maxlength="2">
+        <input type="text" id="catIcon" value="${escapeHTML(category.icon)}" maxlength="2">
       </div>
       <div class="form-group">
         <label for="catDescription">Description</label>
-        <textarea id="catDescription">${category.description || ''}</textarea>
+        <textarea id="catDescription">${escapeHTML(category.description || '')}</textarea>
       </div>
       <div class="form-group">
         <label>Custom Fields</label>
         <div id="customFieldsList" class="participant-list" style="margin-top: 0.5rem;">
-          ${category.fields.map(field => `
+          ${category.fields
+            .map(
+              (field) => `
             <div class="participant-item">
-              <input type="text" placeholder="Field Name" class="field-name" value="${field.name}" required>
+              <input type="text" placeholder="Field Name" class="field-name" value="${escapeHTML(field.name)}" required>
               <select class="field-type">
                 <option value="text" ${field.type === 'text' ? 'selected' : ''}>Text</option>
                 <option value="number" ${field.type === 'number' ? 'selected' : ''}>Number</option>
@@ -359,14 +380,16 @@ async function editCategory(id) {
                 <option value="textarea" ${field.type === 'textarea' ? 'selected' : ''}>Long Text</option>
                 <option value="checkbox" ${field.type === 'checkbox' ? 'selected' : ''}>Yes/No</option>
               </select>
-              <button type="button" onclick="removeCustomField(this)" class="btn btn-danger">−</button>
+              <button type="button" data-click="removeCustomField" data-arg0="this" class="btn btn-danger">−</button>
             </div>
-          `).join('')}
+          `,
+            )
+            .join('')}
         </div>
-        <button type="button" onclick="addCustomField()" class="btn btn-secondary">+ Add Field</button>
+        <button type="button" data-click="addCustomField" class="btn btn-secondary">+ Add Field</button>
       </div>
       <div class="form-actions">
-        <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+        <button type="button" data-click="closeModal" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Update Category</button>
       </div>
     </form>
@@ -375,57 +398,49 @@ async function editCategory(id) {
   openModal('Edit Category', form);
 }
 
-async function deleteCategory(id) {
+export async function deleteCategory(id) {
   if (confirmAction('Delete this category and all its items?')) {
-    const items = await db.getAll('customItems');
-    const categoryItems = items.filter(item => item.categoryId === id);
-
-    // Delete all items in category
-    for (const item of categoryItems) {
-      await db.delete('customItems', item.id);
-    }
-
-    await db.delete('customCategories', id);
+    await db.deleteCategory(id);
     showToast('Category deleted successfully!');
     activeCustomCategory = null;
     loadCustomCategories();
   }
 }
 
-async function editCustomItem(id) {
+export async function editCustomItem(id) {
   const item = await db.get('customItems', id);
   const category = await db.get('customCategories', item.categoryId);
 
   let formFields = '';
-  category.fields.forEach(field => {
+  category.fields.forEach((field, index) => {
     const value = item.data[field.name];
-    const fieldId = `field_${field.name.replace(/\s+/g, '_')}`;
+    const fieldId = `field_${index}`;
 
     switch (field.type) {
       case 'text':
         formFields += `
           <div class="form-group">
-            <label for="${fieldId}">${field.name}</label>
-            <input type="text" id="${fieldId}" data-field-name="${field.name}" value="${value || ''}">
+            <label for="${escapeHTML(fieldId)}">${escapeHTML(field.name)}</label>
+            <input type="text" id="${escapeHTML(fieldId)}" data-field-name="${escapeHTML(field.name)}" value="${escapeHTML(value ?? '')}">
           </div>
         `;
         break;
       case 'number':
         formFields += `
           <div class="form-group">
-            <label for="${fieldId}">${field.name}</label>
-            <input type="number" id="${fieldId}" data-field-name="${field.name}" value="${value || ''}" step="any">
+            <label for="${escapeHTML(fieldId)}">${escapeHTML(field.name)}</label>
+            <input type="number" id="${escapeHTML(fieldId)}" data-field-name="${escapeHTML(field.name)}" value="${escapeHTML(value ?? '')}" step="any">
           </div>
         `;
         break;
       case 'date':
-        formFields += createDateInput(fieldId, field.name, value || '').replace('</div>', `data-field-name="${field.name}"></div>`);
+        formFields += createDateInput(fieldId, field.name, value ?? '');
         break;
       case 'textarea':
         formFields += `
           <div class="form-group">
-            <label for="${fieldId}">${field.name}</label>
-            <textarea id="${fieldId}" data-field-name="${field.name}">${value || ''}</textarea>
+            <label for="${escapeHTML(fieldId)}">${escapeHTML(field.name)}</label>
+            <textarea id="${escapeHTML(fieldId)}" data-field-name="${escapeHTML(field.name)}">${escapeHTML(value ?? '')}</textarea>
           </div>
         `;
         break;
@@ -433,8 +448,8 @@ async function editCustomItem(id) {
         formFields += `
           <div class="form-group">
             <label>
-              <input type="checkbox" id="${fieldId}" data-field-name="${field.name}" ${value ? 'checked' : ''}>
-              ${field.name}
+              <input type="checkbox" id="${escapeHTML(fieldId)}" data-field-name="${escapeHTML(field.name)}" ${value ? 'checked' : ''}>
+              ${escapeHTML(field.name)}
             </label>
           </div>
         `;
@@ -443,15 +458,15 @@ async function editCustomItem(id) {
   });
 
   const form = `
-    <form onsubmit="saveCustomItem(event, ${item.categoryId})">
-      <input type="hidden" id="itemId" value="${item.id}">
+    <form data-submit="saveCustomItem" data-arg0="event" data-arg1="${escapeHTML(item.categoryId)}">
+      <input type="hidden" id="itemId" value="${escapeHTML(item.id)}">
       <div class="form-group">
         <label for="itemTitle">Title *</label>
-        <input type="text" id="itemTitle" value="${item.title}" required>
+        <input type="text" id="itemTitle" value="${escapeHTML(item.title)}" required>
       </div>
       ${formFields}
       <div class="form-actions">
-        <button type="button" onclick="closeModal(); loadCustomItems(${item.categoryId})" class="btn btn-secondary">Cancel</button>
+        <button type="button" data-click="backToCustom" data-arg0="${escapeHTML(item.categoryId)}" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Update Item</button>
       </div>
     </form>
@@ -460,11 +475,15 @@ async function editCustomItem(id) {
   openModal(`Edit ${category.name} Item`, form);
 }
 
-async function deleteCustomItem(id) {
+export async function deleteCustomItem(id) {
   const item = await db.get('customItems', id);
   if (confirmAction('Are you sure you want to delete this item?')) {
     await db.delete('customItems', id);
     showToast('Item deleted successfully!');
     loadCustomItems(item.categoryId);
   }
+}
+export function backToCustom(id) {
+  closeModal();
+  return loadCustomItems(id);
 }

@@ -1,6 +1,18 @@
+import { db } from './db.js';
+import { daysTo, monthTotals, paid, recordPayment, todayISO } from './calendar.js';
+import {
+  closeModal,
+  confirmAction,
+  createDateInput,
+  escapeHTML,
+  formatCurrency,
+  formatDate,
+  openModal,
+  showToast,
+} from './utils.js';
 // Bill Reminder & Payment Tracker Module
 
-async function loadBills() {
+export async function loadBills() {
   const bills = await db.getAll('bills');
   const container = document.getElementById('billList');
 
@@ -9,114 +21,80 @@ async function loadBills() {
       <div class="empty-state">
         <div class="empty-state-icon">📄</div>
         <p>No bills tracked yet</p>
-        <button onclick="showAddBill()" class="btn btn-primary">Add Your First Bill</button>
+        <button data-click="showAddBill" class="btn btn-primary">Add Your First Bill</button>
       </div>
     `;
     document.getElementById('billSummary').innerHTML = '';
     return;
   }
 
-  // Calculate summary
-  const today = new Date();
-  const thisMonth = today.getMonth();
-  const thisYear = today.getFullYear();
-
-  let totalMonthly = 0;
-  let overdue = 0;
-  let upcoming = 0;
-  let paidThisMonth = 0;
-
-  bills.forEach(bill => {
-    if (bill.active) {
-      totalMonthly += bill.amount;
-
-      const dueDate = new Date(bill.nextDueDate);
-      const isPaid = bill.paymentHistory?.some(p => {
-        const payDate = new Date(p.date);
-        return payDate.getMonth() === thisMonth &&
-               payDate.getFullYear() === thisYear &&
-               p.status === 'paid';
-      });
-
-      if (isPaid) {
-        paidThisMonth += bill.amount;
-      } else if (dueDate < today) {
-        overdue++;
-      } else if (dueDate <= new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000)) {
-        upcoming++;
-      }
-    }
-  });
-
+  const { due, payments } = monthTotals(bills);
+  const amounts = (map) =>
+    [...map].map(([currency, amount]) => formatCurrency(amount, currency)).join(' · ') || '—';
+  const outstanding = bills.filter((b) => b.active && !paid(b));
+  const overdue = outstanding.filter((b) => daysTo(b.nextDueDate) < 0).length;
+  const upcoming = outstanding.filter(
+    (b) => daysTo(b.nextDueDate) >= 0 && daysTo(b.nextDueDate) <= 7,
+  ).length;
   // Display summary
   document.getElementById('billSummary').innerHTML = `
     <div class="summary-card">
-      <h4>Monthly Total</h4>
-      <div class="amount">${formatCurrency(totalMonthly)}</div>
+      <h4>Scheduled This Month</h4>
+      <div class="amount">${escapeHTML(amounts(due))}</div>
     </div>
     <div class="summary-card">
       <h4>Paid This Month</h4>
-      <div class="amount">${formatCurrency(paidThisMonth)}</div>
+      <div class="amount">${escapeHTML(amounts(payments))}</div>
     </div>
     <div class="summary-card overdue">
       <h4>Overdue Bills</h4>
-      <div class="amount">${overdue}</div>
+      <div class="amount">${escapeHTML(overdue)}</div>
     </div>
     <div class="summary-card upcoming">
       <h4>Due This Week</h4>
-      <div class="amount">${upcoming}</div>
+      <div class="amount">${escapeHTML(upcoming)}</div>
     </div>
   `;
 
   // Display bills
-  container.innerHTML = bills.map(bill => {
-    const dueDate = new Date(bill.nextDueDate);
-    const today = new Date();
-    const daysUntil = Math.ceil((dueDate - today) / (1000 * 60 * 60 * 24));
+  container.innerHTML = bills
+    .map((bill) => {
+      const daysUntil = daysTo(bill.nextDueDate);
+      const isPaid = paid(bill);
+      const status = isPaid ? 'paid' : daysUntil < 0 ? 'overdue' : 'pending';
 
-    // Check if paid this month
-    const isPaidThisMonth = bill.paymentHistory?.some(p => {
-      const payDate = new Date(p.date);
-      return payDate.getMonth() === today.getMonth() &&
-             payDate.getFullYear() === today.getFullYear() &&
-             p.status === 'paid';
-    });
-
-    const status = isPaidThisMonth ? 'paid' : daysUntil < 0 ? 'overdue' : 'pending';
-
-    return `
+      return `
       <div class="item-card">
         <div class="item-header">
-          <h3 class="item-title">${bill.name}</h3>
+          <h3 class="item-title">${escapeHTML(bill.name)}</h3>
           <div class="item-actions">
-            <button class="icon-btn" onclick="markBillPaid(${bill.id})" title="Mark as Paid">✓</button>
-            <button class="icon-btn" onclick="viewBillHistory(${bill.id})" title="History">📊</button>
-            <button class="icon-btn" onclick="editBill(${bill.id})" title="Edit">✏️</button>
-            <button class="icon-btn" onclick="deleteBill(${bill.id})" title="Delete">🗑️</button>
+            <button class="icon-btn" data-click="markBillPaid" data-arg0="${escapeHTML(bill.id)}" title="Mark as Paid">✓</button>
+            <button class="icon-btn" data-click="viewBillHistory" data-arg0="${escapeHTML(bill.id)}" title="History">📊</button>
+            <button class="icon-btn" data-click="editBill" data-arg0="${escapeHTML(bill.id)}" title="Edit">✏️</button>
+            <button class="icon-btn" data-click="deleteBill" data-arg0="${escapeHTML(bill.id)}" title="Delete">🗑️</button>
           </div>
         </div>
         <div class="item-details">
-          <div class="item-detail"><strong>Amount:</strong> ${formatCurrency(bill.amount, bill.currency)}</div>
-          <div class="item-detail"><strong>Category:</strong> ${bill.category}</div>
-          <div class="item-detail"><strong>Due Date:</strong> ${formatDate(bill.nextDueDate)}</div>
-          ${daysUntil >= 0 && !isPaidThisMonth ? `<div class="item-detail"><strong>Due in:</strong> ${daysUntil} days</div>` : ''}
+          <div class="item-detail"><strong>Amount:</strong> ${escapeHTML(formatCurrency(bill.amount, bill.currency))}</div>
+          <div class="item-detail"><strong>Category:</strong> ${escapeHTML(bill.category)}</div>
+          <div class="item-detail"><strong>Due Date:</strong> ${escapeHTML(formatDate(bill.nextDueDate))}</div>
+          ${daysUntil >= 0 && !isPaid ? `<div class="item-detail"><strong>Due in:</strong> ${escapeHTML(daysUntil)} days</div>` : ''}
           ${bill.autoDebit ? '<div class="item-detail"><strong>Auto-Debit:</strong> Yes</div>' : ''}
-          ${bill.notes ? `<div class="item-detail"><strong>Notes:</strong> ${bill.notes}</div>` : ''}
+          ${bill.notes ? `<div class="item-detail"><strong>Notes:</strong> ${escapeHTML(bill.notes)}</div>` : ''}
           <div class="item-detail">
-            <span class="payment-status ${status}">${status.toUpperCase()}</span>
+            <span class="payment-status ${escapeHTML(status)}">${escapeHTML(status.toUpperCase())}</span>
             ${!bill.active ? '<span class="item-badge badge-inactive">Inactive</span>' : ''}
           </div>
         </div>
       </div>
     `;
-  }).join('');
-
-  updateDashboard();
+    })
+    .join('');
 }
 
-function showAddBill() {
+export function showAddBill() {
   const form = `
-    <form onsubmit="saveBill(event)">
+    <form data-submit="saveBill" data-arg0="event">
       <div class="form-group">
         <label for="billName">Bill Name *</label>
         <input type="text" id="billName" placeholder="e.g., Electricity, Internet" required>
@@ -189,7 +167,7 @@ function showAddBill() {
         </label>
       </div>
       <div class="form-actions">
-        <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+        <button type="button" data-click="closeModal" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Save Bill</button>
       </div>
     </form>
@@ -198,7 +176,7 @@ function showAddBill() {
   openModal('Add Bill', form);
 }
 
-async function saveBill(event) {
+export async function saveBill(event) {
   event.preventDefault();
 
   const bill = {
@@ -212,7 +190,7 @@ async function saveBill(event) {
     autoDebit: document.getElementById('billAutoDebit').checked,
     notes: document.getElementById('billNotes').value,
     active: document.getElementById('billActive').checked,
-    paymentHistory: []
+    paymentHistory: [],
   };
 
   const id = document.getElementById('billId')?.value;
@@ -222,6 +200,8 @@ async function saveBill(event) {
       bill.id = parseInt(id);
       const oldBill = await db.get('bills', bill.id);
       bill.paymentHistory = oldBill.paymentHistory || [];
+      if (oldBill.nextDueDate === bill.nextDueDate && oldBill.frequency === bill.frequency)
+        bill.anchorDay = oldBill.anchorDay;
       await db.update('bills', bill);
       showToast('Bill updated successfully!');
     } else {
@@ -236,88 +216,69 @@ async function saveBill(event) {
   }
 }
 
-async function markBillPaid(id) {
+export async function markBillPaid(id) {
   const bill = await db.get('bills', id);
 
-  const paymentDate = prompt('Enter payment date (YYYY-MM-DD):', new Date().toISOString().split('T')[0]);
-  if (!paymentDate) return;
-
-  if (!bill.paymentHistory) bill.paymentHistory = [];
-
-  bill.paymentHistory.push({
-    date: paymentDate,
-    amount: bill.amount,
-    status: 'paid',
-    method: bill.paymentMethod
-  });
-
-  // Update next due date based on frequency
-  const currentDue = new Date(bill.nextDueDate);
-  switch (bill.frequency) {
-    case 'Monthly':
-      currentDue.setMonth(currentDue.getMonth() + 1);
-      break;
-    case 'Quarterly':
-      currentDue.setMonth(currentDue.getMonth() + 3);
-      break;
-    case 'Yearly':
-      currentDue.setFullYear(currentDue.getFullYear() + 1);
-      break;
-    case 'Weekly':
-      currentDue.setDate(currentDue.getDate() + 7);
-      break;
-  }
-
-  if (bill.frequency !== 'One-time') {
-    bill.nextDueDate = currentDue.toISOString().split('T')[0];
-  }
-
+  if (paid(bill)) return showToast('Already paid');
+  const date = prompt(`Payment date for ${bill.nextDueDate} (YYYY-MM-DD):`, todayISO());
+  if (!date) return;
+  recordPayment(bill, date);
   await db.update('bills', bill);
   showToast('Bill marked as paid!');
   loadBills();
 }
 
-async function viewBillHistory(id) {
+export async function viewBillHistory(id) {
   const bill = await db.get('bills', id);
 
   let content = `
     <div class="item-details">
-      <h4>Payment History for ${bill.name}</h4>
-      ${bill.paymentHistory && bill.paymentHistory.length > 0 ? `
+      <h4>Payment History for ${escapeHTML(bill.name)}</h4>
+      ${
+        bill.paymentHistory && bill.paymentHistory.length > 0
+          ? `
         <div style="margin-top: 1rem;">
-          ${bill.paymentHistory.slice().reverse().map(payment => `
+          ${bill.paymentHistory
+            .slice()
+            .reverse()
+            .map(
+              (payment) => `
             <div class="maintenance-item">
               <div>
-                <strong>${formatDate(payment.date)}</strong><br>
-                <small>${payment.method || 'N/A'}</small>
+                <strong>${escapeHTML(formatDate(payment.date))}</strong><br>
+                <small>${escapeHTML(payment.method || 'N/A')}</small>
               </div>
               <div style="text-align: right;">
-                <strong>${formatCurrency(payment.amount, bill.currency)}</strong><br>
-                <span class="payment-status ${payment.status}">${payment.status}</span>
+                <strong>${escapeHTML(formatCurrency(payment.amount, payment.currency || bill.currency))}</strong><br>
+                <span class="payment-status ${escapeHTML(payment.status)}">${escapeHTML(payment.status)}</span>
               </div>
             </div>
-          `).join('')}
+          `,
+            )
+            .join('')}
         </div>
-      ` : '<p style="text-align: center; color: var(--text-secondary); padding: 2rem;">No payment history yet</p>'}
+      `
+          : '<p style="text-align: center; color: var(--text-secondary); padding: 2rem;">No payment history yet</p>'
+      }
     </div>
   `;
 
   openModal('Payment History', content);
 }
 
-async function editBill(id) {
+export async function editBill(id) {
   const bill = await db.get('bills', id);
 
   const form = `
-    <form onsubmit="saveBill(event)">
-      <input type="hidden" id="billId" value="${bill.id}">
+    <form data-submit="saveBill" data-arg0="event">
+      <input type="hidden" id="billId" value="${escapeHTML(bill.id)}">
       <div class="form-group">
         <label for="billName">Bill Name *</label>
-        <input type="text" id="billName" value="${bill.name}" required>
+        <input type="text" id="billName" value="${escapeHTML(bill.name)}" required>
       </div>
       <div class="form-group">
         <label for="billAmount">Amount *</label>
-        <input type="number" id="billAmount" step="0.01" value="${bill.amount}" required>
+        <input type="number" id="billAmount" step="0.01" value="${escapeHTML(bill.amount)}" required>
       </div>
       <div class="form-group">
         <label for="billCurrency">Currency</label>
@@ -374,7 +335,7 @@ async function editBill(id) {
       </div>
       <div class="form-group">
         <label for="billNotes">Notes</label>
-        <textarea id="billNotes">${bill.notes || ''}</textarea>
+        <textarea id="billNotes">${escapeHTML(bill.notes || '')}</textarea>
       </div>
       <div class="form-group">
         <label>
@@ -383,7 +344,7 @@ async function editBill(id) {
         </label>
       </div>
       <div class="form-actions">
-        <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+        <button type="button" data-click="closeModal" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Update Bill</button>
       </div>
     </form>
@@ -392,7 +353,7 @@ async function editBill(id) {
   openModal('Edit Bill', form);
 }
 
-async function deleteBill(id) {
+export async function deleteBill(id) {
   if (confirmAction('Are you sure you want to delete this bill?')) {
     await db.delete('bills', id);
     showToast('Bill deleted successfully!');

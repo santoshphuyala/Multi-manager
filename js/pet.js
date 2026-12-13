@@ -1,6 +1,17 @@
+import { db } from './db.js';
+import { daysTo, todayISO } from './calendar.js';
+import {
+  closeModal,
+  confirmAction,
+  createDateInput,
+  escapeHTML,
+  formatDate,
+  openModal,
+  showToast,
+} from './utils.js';
 // Pet Manager Module
 
-async function loadPets() {
+export async function loadPets() {
   const pets = await db.getAll('pets');
   const container = document.getElementById('petList');
 
@@ -9,76 +20,78 @@ async function loadPets() {
       <div class="empty-state">
         <div class="empty-state-icon">🐾</div>
         <p>No pets added yet</p>
-        <button onclick="showAddPet()" class="btn btn-primary">Add Your First Pet</button>
+        <button data-click="showAddPet" class="btn btn-primary">Add Your First Pet</button>
       </div>
     `;
     return;
   }
 
-  container.innerHTML = pets.map(pet => {
-    const age = calculateAge(pet.birthDate);
-    const upcomingVaccinations = (pet.vaccinations || []).filter(v => {
-      if (!v.nextDue) return false;
-      const nextDue = new Date(v.nextDue);
-      const today = new Date();
-      return nextDue > today && nextDue <= new Date(today.getTime() + 30 * 24 * 60 * 60 * 1000);
-    });
+  container.innerHTML = pets
+    .map((pet) => {
+      const age = calculateAge(pet.birthDate);
+      const upcomingVaccinations = (pet.vaccinations || []).filter((v) => {
+        if (!v.nextDue) return false;
+        return daysTo(v.nextDue) >= 0 && daysTo(v.nextDue) <= 30;
+      });
 
-    return `
+      return `
       <div class="item-card">
         <div class="pet-header-info">
-          <div class="pet-avatar">${getPetIcon(pet.species)}</div>
+          <div class="pet-avatar">${escapeHTML(getPetIcon(pet.species))}</div>
           <div style="flex: 1;">
             <div class="item-header">
-              <h3 class="item-title">${pet.name}</h3>
+              <h3 class="item-title">${escapeHTML(pet.name)}</h3>
               <div class="item-actions">
-                <button class="icon-btn" onclick="viewPetDetails(${pet.id})" title="View Details">👁️</button>
-                <button class="icon-btn" onclick="editPet(${pet.id})" title="Edit">✏️</button>
-                <button class="icon-btn" onclick="deletePet(${pet.id})" title="Delete">🗑️</button>
+                <button class="icon-btn" data-click="viewPetDetails" data-arg0="${escapeHTML(pet.id)}" title="View Details">👁️</button>
+                <button class="icon-btn" data-click="editPet" data-arg0="${escapeHTML(pet.id)}" title="Edit">✏️</button>
+                <button class="icon-btn" data-click="deletePet" data-arg0="${escapeHTML(pet.id)}" title="Delete">🗑️</button>
               </div>
             </div>
             <div class="item-details">
-              <div class="item-detail"><strong>Species:</strong> ${pet.species} ${pet.breed ? `(${pet.breed})` : ''}</div>
-              <div class="item-detail"><strong>Age:</strong> ${age}</div>
-              ${pet.gender ? `<div class="item-detail"><strong>Gender:</strong> ${pet.gender}</div>` : ''}
-              ${pet.weight ? `<div class="item-detail"><strong>Weight:</strong> ${pet.weight} ${pet.weightUnit || 'kg'}</div>` : ''}
-              ${pet.microchipId ? `<div class="item-detail"><strong>Microchip:</strong> ${pet.microchipId}</div>` : ''}
-              ${upcomingVaccinations.length > 0 ? `
+              <div class="item-detail"><strong>Species:</strong> ${escapeHTML(pet.species)} ${escapeHTML(pet.breed ? `(${pet.breed})` : '')}</div>
+              <div class="item-detail"><strong>Age:</strong> ${escapeHTML(age)}</div>
+              ${pet.gender ? `<div class="item-detail"><strong>Gender:</strong> ${escapeHTML(pet.gender)}</div>` : ''}
+              ${pet.weight ? `<div class="item-detail"><strong>Weight:</strong> ${escapeHTML(pet.weight)} ${escapeHTML(pet.weightUnit || 'kg')}</div>` : ''}
+              ${pet.microchipId ? `<div class="item-detail"><strong>Microchip:</strong> ${escapeHTML(pet.microchipId)}</div>` : ''}
+              ${
+                upcomingVaccinations.length > 0
+                  ? `
                 <div class="item-detail">
                   <span class="item-badge badge-upcoming">
-                    ${upcomingVaccinations.length} vaccination(s) due soon
+                    ${escapeHTML(upcomingVaccinations.length)} vaccination(s) due soon
                   </span>
                 </div>
-              ` : ''}
+              `
+                  : ''
+              }
             </div>
           </div>
         </div>
       </div>
     `;
-  }).join('');
-
-  updateDashboard();
+    })
+    .join('');
 }
 
-function getPetIcon(species) {
+export function getPetIcon(species) {
   const icons = {
-    'Dog': '🐕',
-    'Cat': '🐈',
-    'Bird': '🦜',
-    'Fish': '🐠',
-    'Rabbit': '🐰',
-    'Hamster': '🐹',
-    'Turtle': '🐢',
-    'Horse': '🐴',
-    'Other': '🐾'
+    Dog: '🐕',
+    Cat: '🐈',
+    Bird: '🦜',
+    Fish: '🐠',
+    Rabbit: '🐰',
+    Hamster: '🐹',
+    Turtle: '🐢',
+    Horse: '🐴',
+    Other: '🐾',
   };
   return icons[species] || '🐾';
 }
 
-function calculateAge(birthDate) {
+export function calculateAge(birthDate) {
   if (!birthDate) return 'Unknown';
 
-  const birth = new Date(birthDate);
+  const birth = new Date(birthDate + 'T00:00:00');
   const today = new Date();
 
   let years = today.getFullYear() - birth.getFullYear();
@@ -96,9 +109,9 @@ function calculateAge(birthDate) {
   }
 }
 
-function showAddPet() {
+export function showAddPet() {
   const form = `
-    <form onsubmit="savePet(event)">
+    <form data-submit="savePet" data-arg0="event">
       <div class="form-group">
         <label for="petName">Pet Name *</label>
         <input type="text" id="petName" placeholder="e.g., Max, Luna" required>
@@ -159,7 +172,7 @@ function showAddPet() {
         <textarea id="petNotes" placeholder="Special needs, allergies, behavior..."></textarea>
       </div>
       <div class="form-actions">
-        <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+        <button type="button" data-click="closeModal" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Save Pet</button>
       </div>
     </form>
@@ -168,7 +181,7 @@ function showAddPet() {
   openModal('Add Pet', form);
 }
 
-async function savePet(event) {
+export async function savePet(event) {
   event.preventDefault();
 
   const pet = {
@@ -186,7 +199,7 @@ async function savePet(event) {
     notes: document.getElementById('petNotes').value,
     vaccinations: [],
     medicalHistory: [],
-    appointments: []
+    appointments: [],
   };
 
   const id = document.getElementById('petId')?.value;
@@ -212,113 +225,141 @@ async function savePet(event) {
   }
 }
 
-async function viewPetDetails(id) {
+export async function viewPetDetails(id) {
   const pet = await db.get('pets', id);
 
   let content = `
     <div style="text-align: center;">
-      <div class="pet-avatar" style="margin: 0 auto;">${getPetIcon(pet.species)}</div>
-      <h3>${pet.name}</h3>
-      <p>${pet.species} ${pet.breed ? `• ${pet.breed}` : ''}</p>
+      <div class="pet-avatar" style="margin: 0 auto;">${escapeHTML(getPetIcon(pet.species))}</div>
+      <h3>${escapeHTML(pet.name)}</h3>
+      <p>${escapeHTML(pet.species)} ${escapeHTML(pet.breed ? `• ${pet.breed}` : '')}</p>
     </div>
     
     <div class="pet-tabs">
-      <button class="pet-tab active" onclick="switchPetTab(event, 'info')">Info</button>
-      <button class="pet-tab" onclick="switchPetTab(event, 'vaccinations')">Vaccinations</button>
-      <button class="pet-tab" onclick="switchPetTab(event, 'medical')">Medical</button>
-      <button class="pet-tab" onclick="switchPetTab(event, 'appointments')">Appointments</button>
+      <button class="pet-tab active" data-click="switchPetTab" data-arg0="event" data-arg1="info">Info</button>
+      <button class="pet-tab" data-click="switchPetTab" data-arg0="event" data-arg1="vaccinations">Vaccinations</button>
+      <button class="pet-tab" data-click="switchPetTab" data-arg0="event" data-arg1="medical">Medical</button>
+      <button class="pet-tab" data-click="switchPetTab" data-arg0="event" data-arg1="appointments">Appointments</button>
     </div>
     
     <div id="petTabInfo" class="pet-tab-content active">
       <div class="item-details">
-        ${pet.gender ? `<div class="item-detail"><strong>Gender:</strong> ${pet.gender}</div>` : ''}
-        ${pet.birthDate ? `<div class="item-detail"><strong>Birth Date:</strong> ${formatDate(pet.birthDate)}</div>` : ''}
-        ${pet.birthDate ? `<div class="item-detail"><strong>Age:</strong> ${calculateAge(pet.birthDate)}</div>` : ''}
-        ${pet.adoptionDate ? `<div class="item-detail"><strong>Adoption Date:</strong> ${formatDate(pet.adoptionDate)}</div>` : ''}
-        ${pet.weight ? `<div class="item-detail"><strong>Weight:</strong> ${pet.weight} ${pet.weightUnit}</div>` : ''}
-        ${pet.color ? `<div class="item-detail"><strong>Color:</strong> ${pet.color}</div>` : ''}
-        ${pet.microchipId ? `<div class="item-detail"><strong>Microchip:</strong> ${pet.microchipId}</div>` : ''}
-        ${pet.veterinarian ? `<div class="item-detail"><strong>Veterinarian:</strong> ${pet.veterinarian}</div>` : ''}
-        ${pet.notes ? `<div class="item-detail"><strong>Notes:</strong> ${pet.notes}</div>` : ''}
+        ${pet.gender ? `<div class="item-detail"><strong>Gender:</strong> ${escapeHTML(pet.gender)}</div>` : ''}
+        ${pet.birthDate ? `<div class="item-detail"><strong>Birth Date:</strong> ${escapeHTML(formatDate(pet.birthDate))}</div>` : ''}
+        ${pet.birthDate ? `<div class="item-detail"><strong>Age:</strong> ${escapeHTML(calculateAge(pet.birthDate))}</div>` : ''}
+        ${pet.adoptionDate ? `<div class="item-detail"><strong>Adoption Date:</strong> ${escapeHTML(formatDate(pet.adoptionDate))}</div>` : ''}
+        ${pet.weight ? `<div class="item-detail"><strong>Weight:</strong> ${escapeHTML(pet.weight)} ${escapeHTML(pet.weightUnit)}</div>` : ''}
+        ${pet.color ? `<div class="item-detail"><strong>Color:</strong> ${escapeHTML(pet.color)}</div>` : ''}
+        ${pet.microchipId ? `<div class="item-detail"><strong>Microchip:</strong> ${escapeHTML(pet.microchipId)}</div>` : ''}
+        ${pet.veterinarian ? `<div class="item-detail"><strong>Veterinarian:</strong> ${escapeHTML(pet.veterinarian)}</div>` : ''}
+        ${pet.notes ? `<div class="item-detail"><strong>Notes:</strong> ${escapeHTML(pet.notes)}</div>` : ''}
       </div>
-      <button onclick="editPet(${pet.id}); closeModal();" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Edit Pet Info</button>
+      <button data-click="editPet" data-arg0="${escapeHTML(pet.id)}" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Edit Pet Info</button>
     </div>
     
     <div id="petTabVaccinations" class="pet-tab-content">
-      ${pet.vaccinations && pet.vaccinations.length > 0 ? `
+      ${
+        pet.vaccinations && pet.vaccinations.length > 0
+          ? `
         <div class="maintenance-list">
-          ${pet.vaccinations.map(v => `
+          ${pet.vaccinations
+            .map(
+              (v) => `
             <div class="maintenance-item">
               <div>
-                <strong>${v.name}</strong><br>
-                <small>Given: ${formatDate(v.date)}</small><br>
-                ${v.nextDue ? `<small>Next Due: ${formatDate(v.nextDue)}</small>` : ''}
+                <strong>${escapeHTML(v.name)}</strong><br>
+                <small>Given: ${escapeHTML(formatDate(v.date))}</small><br>
+                ${v.nextDue ? `<small>Next Due: ${escapeHTML(formatDate(v.nextDue))}</small>` : ''}
               </div>
             </div>
-          `).join('')}
+          `,
+            )
+            .join('')}
         </div>
-      ` : '<p style="text-align: center; color: var(--text-secondary); padding: 2rem;">No vaccination records</p>'}
-      <button onclick="addVaccination(${pet.id})" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Add Vaccination</button>
+      `
+          : '<p style="text-align: center; color: var(--text-secondary); padding: 2rem;">No vaccination records</p>'
+      }
+      <button data-click="addVaccination" data-arg0="${escapeHTML(pet.id)}" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Add Vaccination</button>
     </div>
     
     <div id="petTabMedical" class="pet-tab-content">
-      ${pet.medicalHistory && pet.medicalHistory.length > 0 ? `
+      ${
+        pet.medicalHistory && pet.medicalHistory.length > 0
+          ? `
         <div class="maintenance-list">
-          ${pet.medicalHistory.map(m => `
+          ${pet.medicalHistory
+            .map(
+              (m) => `
             <div class="maintenance-item">
               <div>
-                <strong>${m.condition}</strong><br>
-                <small>${formatDate(m.date)}</small><br>
-                ${m.treatment ? `<small>Treatment: ${m.treatment}</small>` : ''}
-                ${m.notes ? `<br><small>${m.notes}</small>` : ''}
+                <strong>${escapeHTML(m.condition)}</strong><br>
+                <small>${escapeHTML(formatDate(m.date))}</small><br>
+                ${m.treatment ? `<small>Treatment: ${escapeHTML(m.treatment)}</small>` : ''}
+                ${m.notes ? `<br><small>${escapeHTML(m.notes)}</small>` : ''}
               </div>
             </div>
-          `).join('')}
+          `,
+            )
+            .join('')}
         </div>
-      ` : '<p style="text-align: center; color: var(--text-secondary); padding: 2rem;">No medical history</p>'}
-      <button onclick="addMedicalRecord(${pet.id})" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Add Medical Record</button>
+      `
+          : '<p style="text-align: center; color: var(--text-secondary); padding: 2rem;">No medical history</p>'
+      }
+      <button data-click="addMedicalRecord" data-arg0="${escapeHTML(pet.id)}" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Add Medical Record</button>
     </div>
     
     <div id="petTabAppointments" class="pet-tab-content">
-      ${pet.appointments && pet.appointments.length > 0 ? `
+      ${
+        pet.appointments && pet.appointments.length > 0
+          ? `
         <div class="maintenance-list">
-          ${pet.appointments.slice().reverse().map(a => `
+          ${pet.appointments
+            .slice()
+            .reverse()
+            .map(
+              (a) => `
             <div class="maintenance-item">
               <div>
-                <strong>${a.type}</strong><br>
-                <small>${formatDate(a.date)} at ${a.time || 'N/A'}</small><br>
-                ${a.location ? `<small>${a.location}</small>` : ''}
-                ${a.notes ? `<br><small>${a.notes}</small>` : ''}
+                <strong>${escapeHTML(a.type)}</strong><br>
+                <small>${escapeHTML(formatDate(a.date))} at ${escapeHTML(a.time || 'N/A')}</small><br>
+                ${a.location ? `<small>${escapeHTML(a.location)}</small>` : ''}
+                ${a.notes ? `<br><small>${escapeHTML(a.notes)}</small>` : ''}
               </div>
             </div>
-          `).join('')}
+          `,
+            )
+            .join('')}
         </div>
-      ` : '<p style="text-align: center; color: var(--text-secondary); padding: 2rem;">No appointments scheduled</p>'}
-      <button onclick="addAppointment(${pet.id})" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Add Appointment</button>
+      `
+          : '<p style="text-align: center; color: var(--text-secondary); padding: 2rem;">No appointments scheduled</p>'
+      }
+      <button data-click="addAppointment" data-arg0="${escapeHTML(pet.id)}" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Add Appointment</button>
     </div>
   `;
 
   openModal(`${pet.name} - Details`, content);
 }
 
-function switchPetTab(event, tabName) {
-  document.querySelectorAll('.pet-tab').forEach(tab => tab.classList.remove('active'));
-  document.querySelectorAll('.pet-tab-content').forEach(content => content.classList.remove('active'));
+export function switchPetTab(event, tabName) {
+  document.querySelectorAll('.pet-tab').forEach((tab) => tab.classList.remove('active'));
+  document.querySelectorAll('.pet-tab-content').forEach((content) => content.classList.remove('active'));
 
   event.target.classList.add('active');
-  document.getElementById(`petTab${tabName.charAt(0).toUpperCase() + tabName.slice(1)}`).classList.add('active');
+  document
+    .getElementById(`petTab${tabName.charAt(0).toUpperCase() + tabName.slice(1)}`)
+    .classList.add('active');
 }
 
-async function addVaccination(petId) {
+export async function addVaccination(petId) {
   closeModal();
 
   const form = `
-    <form onsubmit="saveVaccination(event, ${petId})">
+    <form data-submit="saveVaccination" data-arg0="event" data-arg1="${escapeHTML(petId)}">
       <div class="form-group">
         <label for="vacName">Vaccine Name *</label>
         <input type="text" id="vacName" placeholder="e.g., Rabies, DHPP" required>
       </div>
-      ${createDateInput('vacDate', 'Date Given *', new Date().toISOString().split('T')[0])}
+      ${createDateInput('vacDate', 'Date Given *', todayISO())}
       ${createDateInput('vacNextDue', 'Next Due Date')}
       <div class="form-group">
         <label for="vacVet">Administered By</label>
@@ -329,7 +370,7 @@ async function addVaccination(petId) {
         <textarea id="vacNotes" placeholder="Lot number, reactions, etc."></textarea>
       </div>
       <div class="form-actions">
-        <button type="button" onclick="viewPetDetails(${petId})" class="btn btn-secondary">Back</button>
+        <button type="button" data-click="viewPetDetails" data-arg0="${escapeHTML(petId)}" class="btn btn-secondary">Back</button>
         <button type="submit" class="btn btn-primary">Save Vaccination</button>
       </div>
     </form>
@@ -338,7 +379,7 @@ async function addVaccination(petId) {
   openModal('Add Vaccination', form);
 }
 
-async function saveVaccination(event, petId) {
+export async function saveVaccination(event, petId) {
   event.preventDefault();
 
   const pet = await db.get('pets', petId);
@@ -348,7 +389,7 @@ async function saveVaccination(event, petId) {
     date: document.getElementById('vacDate').value,
     nextDue: document.getElementById('vacNextDue').value || null,
     veterinarian: document.getElementById('vacVet').value,
-    notes: document.getElementById('vacNotes').value
+    notes: document.getElementById('vacNotes').value,
   };
 
   if (!pet.vaccinations) pet.vaccinations = [];
@@ -359,16 +400,16 @@ async function saveVaccination(event, petId) {
   viewPetDetails(petId);
 }
 
-async function addMedicalRecord(petId) {
+export async function addMedicalRecord(petId) {
   closeModal();
 
   const form = `
-    <form onsubmit="saveMedicalRecord(event, ${petId})">
+    <form data-submit="saveMedicalRecord" data-arg0="event" data-arg1="${escapeHTML(petId)}">
       <div class="form-group">
         <label for="medCondition">Condition/Diagnosis *</label>
         <input type="text" id="medCondition" placeholder="e.g., Ear infection" required>
       </div>
-      ${createDateInput('medDate', 'Date *', new Date().toISOString().split('T')[0])}
+      ${createDateInput('medDate', 'Date *', todayISO())}
       <div class="form-group">
         <label for="medTreatment">Treatment</label>
         <input type="text" id="medTreatment" placeholder="Medication, procedure, etc.">
@@ -382,7 +423,7 @@ async function addMedicalRecord(petId) {
         <textarea id="medNotes" placeholder="Additional details..."></textarea>
       </div>
       <div class="form-actions">
-        <button type="button" onclick="viewPetDetails(${petId})" class="btn btn-secondary">Back</button>
+        <button type="button" data-click="viewPetDetails" data-arg0="${escapeHTML(petId)}" class="btn btn-secondary">Back</button>
         <button type="submit" class="btn btn-primary">Save Record</button>
       </div>
     </form>
@@ -391,7 +432,7 @@ async function addMedicalRecord(petId) {
   openModal('Add Medical Record', form);
 }
 
-async function saveMedicalRecord(event, petId) {
+export async function saveMedicalRecord(event, petId) {
   event.preventDefault();
 
   const pet = await db.get('pets', petId);
@@ -401,7 +442,7 @@ async function saveMedicalRecord(event, petId) {
     date: document.getElementById('medDate').value,
     treatment: document.getElementById('medTreatment').value,
     veterinarian: document.getElementById('medVet').value,
-    notes: document.getElementById('medNotes').value
+    notes: document.getElementById('medNotes').value,
   };
 
   if (!pet.medicalHistory) pet.medicalHistory = [];
@@ -412,11 +453,11 @@ async function saveMedicalRecord(event, petId) {
   viewPetDetails(petId);
 }
 
-async function addAppointment(petId) {
+export async function addAppointment(petId) {
   closeModal();
 
   const form = `
-    <form onsubmit="saveAppointment(event, ${petId})">
+    <form data-submit="saveAppointment" data-arg0="event" data-arg1="${escapeHTML(petId)}">
       <div class="form-group">
         <label for="apptType">Appointment Type *</label>
         <select id="apptType" required>
@@ -443,7 +484,7 @@ async function addAppointment(petId) {
         <textarea id="apptNotes" placeholder="Reason for visit, instructions..."></textarea>
       </div>
       <div class="form-actions">
-        <button type="button" onclick="viewPetDetails(${petId})" class="btn btn-secondary">Back</button>
+        <button type="button" data-click="viewPetDetails" data-arg0="${escapeHTML(petId)}" class="btn btn-secondary">Back</button>
         <button type="submit" class="btn btn-primary">Save Appointment</button>
       </div>
     </form>
@@ -452,7 +493,7 @@ async function addAppointment(petId) {
   openModal('Add Appointment', form);
 }
 
-async function saveAppointment(event, petId) {
+export async function saveAppointment(event, petId) {
   event.preventDefault();
 
   const pet = await db.get('pets', petId);
@@ -462,7 +503,7 @@ async function saveAppointment(event, petId) {
     date: document.getElementById('apptDate').value,
     time: document.getElementById('apptTime').value,
     location: document.getElementById('apptLocation').value,
-    notes: document.getElementById('apptNotes').value
+    notes: document.getElementById('apptNotes').value,
   };
 
   if (!pet.appointments) pet.appointments = [];
@@ -473,15 +514,15 @@ async function saveAppointment(event, petId) {
   viewPetDetails(petId);
 }
 
-async function editPet(id) {
+export async function editPet(id) {
   const pet = await db.get('pets', id);
 
   const form = `
-    <form onsubmit="savePet(event)">
-      <input type="hidden" id="petId" value="${pet.id}">
+    <form data-submit="savePet" data-arg0="event">
+      <input type="hidden" id="petId" value="${escapeHTML(pet.id)}">
       <div class="form-group">
         <label for="petName">Pet Name *</label>
-        <input type="text" id="petName" value="${pet.name}" required>
+        <input type="text" id="petName" value="${escapeHTML(pet.name)}" required>
       </div>
       <div class="form-group">
         <label for="petSpecies">Species *</label>
@@ -499,7 +540,7 @@ async function editPet(id) {
       </div>
       <div class="form-group">
         <label for="petBreed">Breed</label>
-        <input type="text" id="petBreed" value="${pet.breed || ''}">
+        <input type="text" id="petBreed" value="${escapeHTML(pet.breed || '')}">
       </div>
       <div class="form-group">
         <label for="petGender">Gender</label>
@@ -513,7 +554,7 @@ async function editPet(id) {
       ${createDateInput('petAdoptionDate', 'Adoption Date', pet.adoptionDate || '')}
       <div class="form-group">
         <label for="petWeight">Weight</label>
-        <input type="number" id="petWeight" step="0.1" value="${pet.weight || ''}">
+        <input type="number" id="petWeight" step="0.1" value="${escapeHTML(pet.weight || '')}">
       </div>
       <div class="form-group">
         <label for="petWeightUnit">Weight Unit</label>
@@ -524,22 +565,22 @@ async function editPet(id) {
       </div>
       <div class="form-group">
         <label for="petColor">Color/Markings</label>
-        <input type="text" id="petColor" value="${pet.color || ''}">
+        <input type="text" id="petColor" value="${escapeHTML(pet.color || '')}">
       </div>
       <div class="form-group">
         <label for="petMicrochip">Microchip ID</label>
-        <input type="text" id="petMicrochip" value="${pet.microchipId || ''}">
+        <input type="text" id="petMicrochip" value="${escapeHTML(pet.microchipId || '')}">
       </div>
       <div class="form-group">
         <label for="petVet">Veterinarian</label>
-        <input type="text" id="petVet" value="${pet.veterinarian || ''}">
+        <input type="text" id="petVet" value="${escapeHTML(pet.veterinarian || '')}">
       </div>
       <div class="form-group">
         <label for="petNotes">Notes</label>
-        <textarea id="petNotes">${pet.notes || ''}</textarea>
+        <textarea id="petNotes">${escapeHTML(pet.notes || '')}</textarea>
       </div>
       <div class="form-actions">
-        <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+        <button type="button" data-click="closeModal" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Update Pet</button>
       </div>
     </form>
@@ -548,7 +589,7 @@ async function editPet(id) {
   openModal('Edit Pet', form);
 }
 
-async function deletePet(id) {
+export async function deletePet(id) {
   if (confirmAction('Are you sure you want to delete this pet and all its records?')) {
     await db.delete('pets', id);
     showToast('Pet deleted successfully!');

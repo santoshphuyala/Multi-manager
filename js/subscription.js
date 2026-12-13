@@ -1,6 +1,18 @@
+import { db } from './db.js';
+import { daysTo } from './calendar.js';
+import {
+  closeModal,
+  confirmAction,
+  createDateInput,
+  escapeHTML,
+  formatCurrency,
+  formatDate,
+  openModal,
+  showToast,
+} from './utils.js';
 // Subscription Manager Module
 
-async function loadSubscriptions() {
+export async function loadSubscriptions() {
   const subscriptions = await db.getAll('subscriptions');
   const container = document.getElementById('subscriptionList');
 
@@ -9,33 +21,32 @@ async function loadSubscriptions() {
       <div class="empty-state">
         <div class="empty-state-icon">📱</div>
         <p>No subscriptions tracked yet</p>
-        <button onclick="showAddSubscription()" class="btn btn-primary">Add Your First Subscription</button>
+        <button data-click="showAddSubscription" class="btn btn-primary">Add Your First Subscription</button>
       </div>
     `;
     return;
   }
 
-  container.innerHTML = subscriptions.map(sub => {
-    const nextBilling = new Date(sub.nextBillingDate);
-    const today = new Date();
-    const daysUntil = Math.ceil((nextBilling - today) / (1000 * 60 * 60 * 24));
+  container.innerHTML = subscriptions
+    .map((sub) => {
+      const daysUntil = daysTo(sub.nextBillingDate);
 
-    return `
+      return `
       <div class="item-card">
         <div class="item-header">
-          <h3 class="item-title">${sub.name}</h3>
+          <h3 class="item-title">${escapeHTML(sub.name)}</h3>
           <div class="item-actions">
-            <button class="icon-btn" onclick="editSubscription(${sub.id})" title="Edit">✏️</button>
-            <button class="icon-btn" onclick="deleteSubscription(${sub.id})" title="Delete">🗑️</button>
+            <button class="icon-btn" data-click="editSubscription" data-arg0="${escapeHTML(sub.id)}" title="Edit">✏️</button>
+            <button class="icon-btn" data-click="deleteSubscription" data-arg0="${escapeHTML(sub.id)}" title="Delete">🗑️</button>
           </div>
         </div>
         <div class="item-details">
-          <div class="item-detail"><strong>Cost:</strong> ${formatCurrency(sub.cost, sub.currency)}</div>
-          <div class="item-detail"><strong>Billing Cycle:</strong> ${sub.billingCycle}</div>
-          <div class="item-detail"><strong>Next Billing:</strong> ${formatDate(sub.nextBillingDate)}</div>
-          ${daysUntil <= 7 && daysUntil >= 0 ? `<div class="item-detail"><strong>Due in:</strong> ${daysUntil} days</div>` : ''}
-          ${sub.category ? `<div class="item-detail"><strong>Category:</strong> ${sub.category}</div>` : ''}
-          ${sub.notes ? `<div class="item-detail"><strong>Notes:</strong> ${sub.notes}</div>` : ''}
+          <div class="item-detail"><strong>Cost:</strong> ${escapeHTML(formatCurrency(sub.cost, sub.currency))}</div>
+          <div class="item-detail"><strong>Billing Cycle:</strong> ${escapeHTML(sub.billingCycle)}</div>
+          <div class="item-detail"><strong>Next Billing:</strong> ${escapeHTML(formatDate(sub.nextBillingDate))}</div>
+          ${daysUntil <= 7 && daysUntil >= 0 ? `<div class="item-detail"><strong>Due in:</strong> ${escapeHTML(daysUntil)} days</div>` : ''}
+          ${sub.category ? `<div class="item-detail"><strong>Category:</strong> ${escapeHTML(sub.category)}</div>` : ''}
+          ${sub.notes ? `<div class="item-detail"><strong>Notes:</strong> ${escapeHTML(sub.notes)}</div>` : ''}
           <div class="item-detail">
             <span class="item-badge ${sub.active ? 'badge-active' : 'badge-inactive'}">
               ${sub.active ? 'Active' : 'Cancelled'}
@@ -45,14 +56,13 @@ async function loadSubscriptions() {
         </div>
       </div>
     `;
-  }).join('');
-
-  updateDashboard();
+    })
+    .join('');
 }
 
-function showAddSubscription() {
+export function showAddSubscription() {
   const form = `
-    <form onsubmit="saveSubscription(event)">
+    <form data-submit="saveSubscription" data-arg0="event">
       <div class="form-group">
         <label for="subName">Subscription Name *</label>
         <input type="text" id="subName" placeholder="e.g., Netflix, Spotify" required>
@@ -109,7 +119,7 @@ function showAddSubscription() {
         </label>
       </div>
       <div class="form-actions">
-        <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+        <button type="button" data-click="closeModal" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Save Subscription</button>
       </div>
     </form>
@@ -118,7 +128,7 @@ function showAddSubscription() {
   openModal('Add Subscription', form);
 }
 
-async function saveSubscription(event) {
+export async function saveSubscription(event) {
   event.preventDefault();
 
   const subscription = {
@@ -129,7 +139,7 @@ async function saveSubscription(event) {
     nextBillingDate: document.getElementById('subNextBilling').value,
     category: document.getElementById('subCategory').value,
     notes: document.getElementById('subNotes').value,
-    active: document.getElementById('subActive').checked
+    active: document.getElementById('subActive').checked,
   };
 
   const id = document.getElementById('subId')?.value;
@@ -151,19 +161,19 @@ async function saveSubscription(event) {
   }
 }
 
-async function editSubscription(id) {
+export async function editSubscription(id) {
   const sub = await db.get('subscriptions', id);
 
   const form = `
-    <form onsubmit="saveSubscription(event)">
-      <input type="hidden" id="subId" value="${sub.id}">
+    <form data-submit="saveSubscription" data-arg0="event">
+      <input type="hidden" id="subId" value="${escapeHTML(sub.id)}">
       <div class="form-group">
         <label for="subName">Subscription Name *</label>
-        <input type="text" id="subName" value="${sub.name}" required>
+        <input type="text" id="subName" value="${escapeHTML(sub.name)}" required>
       </div>
       <div class="form-group">
         <label for="subCost">Cost *</label>
-        <input type="number" id="subCost" step="0.01" value="${sub.cost}" required>
+        <input type="number" id="subCost" step="0.01" value="${escapeHTML(sub.cost)}" required>
       </div>
       <div class="form-group">
         <label for="subCurrency">Currency</label>
@@ -204,7 +214,7 @@ async function editSubscription(id) {
       </div>
       <div class="form-group">
         <label for="subNotes">Notes</label>
-        <textarea id="subNotes">${sub.notes || ''}</textarea>
+        <textarea id="subNotes">${escapeHTML(sub.notes || '')}</textarea>
       </div>
       <div class="form-group">
         <label>
@@ -213,7 +223,7 @@ async function editSubscription(id) {
         </label>
       </div>
       <div class="form-actions">
-        <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+        <button type="button" data-click="closeModal" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Update Subscription</button>
       </div>
     </form>
@@ -222,7 +232,7 @@ async function editSubscription(id) {
   openModal('Edit Subscription', form);
 }
 
-async function deleteSubscription(id) {
+export async function deleteSubscription(id) {
   if (confirmAction('Are you sure you want to delete this subscription?')) {
     await db.delete('subscriptions', id);
     showToast('Subscription deleted successfully!');

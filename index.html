@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#6366f1">
     <meta name="description" content="Multi-Module Manager - Medicine, Subscriptions, Expenses, Travel, Insurance, Bills, Vehicles, Pets & Custom Tracking">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
     <title>Multi Manager</title>
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="css/styles.css">
@@ -16,7 +17,7 @@
         <div class="pin-container">
             <h2>🔒 Enter PIN</h2>
             <input type="password" id="pinInput" maxlength="4" placeholder="Enter 4-digit PIN" pattern="[0-9]*" inputmode="numeric">
-            <button onclick="verifyPin()" class="btn btn-primary">Unlock</button>
+            <button data-click="verifyPin" class="btn btn-primary">Unlock</button>
             <p class="error-msg" id="pinError"></p>
         </div>
     </div>
@@ -26,9 +27,9 @@
         <!-- Header -->
         <header class="header">
             <div class="header-content">
-                <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+                <button class="menu-btn" aria-label="Open navigation" data-click="toggleSidebar">☰</button>
                 <h1 class="app-title">Multi Manager</h1>
-                <button class="settings-btn" onclick="showSettings()">⚙️</button>
+                <button class="settings-btn" aria-label="Settings" data-click="showSettings">⚙️</button>
             </div>
         </header>
 
@@ -36,58 +37,57 @@
         <aside id="sidebar" class="sidebar">
             <div class="sidebar-header">
                 <h2>Modules</h2>
-                <button class="close-btn" onclick="toggleSidebar()">×</button>
+                <button class="close-btn" aria-label="Close" data-click="toggleSidebar">×</button>
             </div>
             <nav class="sidebar-nav">
-                <a href="#" onclick="showModule('dashboard')" class="nav-item active">
+                <a href="#" data-click="showModule" data-arg0="dashboard" class="nav-item active">
                     <span class="nav-icon">📊</span>
                     <span>Dashboard</span>
                 </a>
-                <a href="#" onclick="showModule('medicine')" class="nav-item">
+                <a href="#" data-click="showModule" data-arg0="medicine" class="nav-item">
                     <span class="nav-icon">💊</span>
                     <span>Medicine Tracker</span>
                 </a>
-                <a href="#" onclick="showModule('subscription')" class="nav-item">
+                <a href="#" data-click="showModule" data-arg0="subscription" class="nav-item">
                     <span class="nav-icon">📱</span>
                     <span>Subscriptions</span>
                 </a>
-                <a href="#" onclick="showModule('expense')" class="nav-item">
+                <a href="#" data-click="showModule" data-arg0="expense" class="nav-item">
                     <span class="nav-icon">💰</span>
                     <span>Expense Splitter</span>
                 </a>
-                <a href="#" onclick="showModule('travel')" class="nav-item">
+                <a href="#" data-click="showModule" data-arg0="travel" class="nav-item">
                     <span class="nav-icon">✈️</span>
                     <span>Travel Manager</span>
                 </a>
-                <a href="#" onclick="showModule('insurance')" class="nav-item">
+                <a href="#" data-click="showModule" data-arg0="insurance" class="nav-item">
                     <span class="nav-icon">🛡️</span>
                     <span>Insurance</span>
                 </a>
-                <a href="#" onclick="showModule('bill')" class="nav-item">
+                <a href="#" data-click="showModule" data-arg0="bill" class="nav-item">
                     <span class="nav-icon">📄</span>
                     <span>Bill Reminders</span>
                 </a>
-                <a href="#" onclick="showModule('vehicle')" class="nav-item">
+                <a href="#" data-click="showModule" data-arg0="vehicle" class="nav-item">
                     <span class="nav-icon">🚗</span>
                     <span>Vehicle Manager</span>
                 </a>
-                <a href="#" onclick="showModule('pet')" class="nav-item">
+                <a href="#" data-click="showModule" data-arg0="pet" class="nav-item">
                     <span class="nav-icon">🐾</span>
                     <span>Pet Manager</span>
                 </a>
-                <a href="#" onclick="showModule('custom')" class="nav-item">
+                <a href="#" data-click="showModule" data-arg0="custom" class="nav-item">
                     <span class="nav-icon">⚡</span>
                     <span>Custom Tracker</span>
                 </a>
             </nav>
             <div class="sidebar-footer">
                 <p>Developer: Santosh</p>
-                <p><a href="mailto:xyz@gmail.com">xyz@gmail.com</a></p>
             </div>
         </aside>
 
         <!-- Overlay -->
-        <div id="overlay" class="overlay" onclick="toggleSidebar()"></div>
+        <div id="overlay" class="overlay" data-click="toggleSidebar"></div>
 
         <!-- Main Content -->
         <main class="main-content">
@@ -95,63 +95,63 @@
             <section id="dashboardModule" class="module active">
                 <h2>📊 Dashboard</h2>
                 <div class="dashboard-grid">
-                    <div class="stat-card" onclick="showModule('medicine')">
+                    <div class="stat-card" data-click="showModule" data-arg0="medicine">
                         <div class="stat-icon">💊</div>
                         <div class="stat-info">
                             <h3 id="medicineCount">0</h3>
                             <p>Medicines</p>
                         </div>
                     </div>
-                    <div class="stat-card" onclick="showModule('subscription')">
+                    <div class="stat-card" data-click="showModule" data-arg0="subscription">
                         <div class="stat-icon">📱</div>
                         <div class="stat-info">
                             <h3 id="subscriptionCount">0</h3>
                             <p>Subscriptions</p>
                         </div>
                     </div>
-                    <div class="stat-card" onclick="showModule('expense')">
+                    <div class="stat-card" data-click="showModule" data-arg0="expense">
                         <div class="stat-icon">💰</div>
                         <div class="stat-info">
                             <h3 id="expenseCount">0</h3>
-                            <p>Expenses</p>
+                            <p>Expense groups</p>
                         </div>
                     </div>
-                    <div class="stat-card" onclick="showModule('travel')">
+                    <div class="stat-card" data-click="showModule" data-arg0="travel">
                         <div class="stat-icon">✈️</div>
                         <div class="stat-info">
                             <h3 id="travelCount">0</h3>
                             <p>Trips</p>
                         </div>
                     </div>
-                    <div class="stat-card" onclick="showModule('insurance')">
+                    <div class="stat-card" data-click="showModule" data-arg0="insurance">
                         <div class="stat-icon">🛡️</div>
                         <div class="stat-info">
                             <h3 id="insuranceCount">0</h3>
                             <p>Policies</p>
                         </div>
                     </div>
-                    <div class="stat-card" onclick="showModule('bill')">
+                    <div class="stat-card" data-click="showModule" data-arg0="bill">
                         <div class="stat-icon">📄</div>
                         <div class="stat-info">
                             <h3 id="billCount">0</h3>
                             <p>Bills</p>
                         </div>
                     </div>
-                    <div class="stat-card" onclick="showModule('vehicle')">
+                    <div class="stat-card" data-click="showModule" data-arg0="vehicle">
                         <div class="stat-icon">🚗</div>
                         <div class="stat-info">
                             <h3 id="vehicleCount">0</h3>
                             <p>Vehicles</p>
                         </div>
                     </div>
-                    <div class="stat-card" onclick="showModule('pet')">
+                    <div class="stat-card" data-click="showModule" data-arg0="pet">
                         <div class="stat-icon">🐾</div>
                         <div class="stat-info">
                             <h3 id="petCount">0</h3>
                             <p>Pets</p>
                         </div>
                     </div>
-                    <div class="stat-card" onclick="showModule('custom')">
+                    <div class="stat-card" data-click="showModule" data-arg0="custom">
                         <div class="stat-icon">⚡</div>
                         <div class="stat-info">
                             <h3 id="customCount">0</h3>
@@ -164,26 +164,24 @@
                     <h3>Quick Actions</h3>
                     <div class="action-buttons">
                         <div class="dropdown">
-                            <button class="btn btn-secondary dropdown-btn" onclick="toggleDropdown('dashboardImport')">
+                            <button class="btn btn-secondary dropdown-btn" data-click="toggleDropdown" data-arg0="dashboardImport">
                                 📥 Import Data ▼
                             </button>
                             <div id="dashboardImport" class="dropdown-content">
-                                <a href="#" onclick="event.preventDefault(); importAllDataFormat('json')">Import JSON</a>
-                                <a href="#" onclick="event.preventDefault(); importAllDataFormat('csv')">Import CSV</a>
-                                <a href="#" onclick="event.preventDefault(); importAllDataFormat('xlsx')">Import Excel</a>
+                                <a href="#" data-click="importAllDataFormat" data-arg0="json">Restore JSON</a>
                             </div>
                         </div>
                         <div class="dropdown">
-                            <button class="btn btn-secondary dropdown-btn" onclick="toggleDropdown('dashboardExport')">
+                            <button class="btn btn-secondary dropdown-btn" data-click="toggleDropdown" data-arg0="dashboardExport">
                                 📤 Export Data ▼
                             </button>
                             <div id="dashboardExport" class="dropdown-content">
-                                <a href="#" onclick="event.preventDefault(); exportAllDataFormat('json')">Export as JSON</a>
-                                <a href="#" onclick="event.preventDefault(); exportAllDataFormat('csv')">Export as CSV</a>
-                                <a href="#" onclick="event.preventDefault(); exportAllDataFormat('xlsx')">Export as Excel</a>
+                                <a href="#" data-click="exportAllDataFormat" data-arg0="json">Export JSON</a>
+                                <a href="#" data-click="exportAllDataFormat" data-arg0="csv">CSV report</a>
+                                <a href="#" data-click="exportAllDataFormat" data-arg0="xlsx">Excel report</a>
                             </div>
                         </div>
-                        <button onclick="exportAllDataFormat('json')" class="btn btn-success">💾 Backup All</button>
+                        <button data-click="exportAllDataFormat" data-arg0="json" class="btn btn-success">💾 Back up all (JSON)</button>
                     </div>
                 </div>
             </section>
@@ -195,26 +193,26 @@
                     <h2>💊 Medicine Tracker</h2>
                     <div class="module-actions">
                         <div class="dropdown">
-                            <button class="btn btn-secondary dropdown-btn" onclick="toggleDropdown('medicineExport')">
+                            <button class="btn btn-secondary dropdown-btn" data-click="toggleDropdown" data-arg0="medicineExport">
                                 📤 Export ▼
                             </button>
                             <div id="medicineExport" class="dropdown-content">
-                                <a href="#" onclick="event.preventDefault(); exportModuleData('medicines', 'Medicine', 'json')">Export as JSON</a>
-                                <a href="#" onclick="event.preventDefault(); exportModuleData('medicines', 'Medicine', 'csv')">Export as CSV</a>
-                                <a href="#" onclick="event.preventDefault(); exportModuleData('medicines', 'Medicine', 'xlsx')">Export as Excel</a>
+                                <a href="#" data-click="exportModuleData" data-arg0="medicines" data-arg1="Medicine" data-arg2="json">Export JSON</a>
+                                <a href="#" data-click="exportModuleData" data-arg0="medicines" data-arg1="Medicine" data-arg2="csv">CSV report</a>
+                                <a href="#" data-click="exportModuleData" data-arg0="medicines" data-arg1="Medicine" data-arg2="xlsx">Excel report</a>
                             </div>
                         </div>
                         <div class="dropdown">
-                            <button class="btn btn-secondary dropdown-btn" onclick="toggleDropdown('medicineImport')">
+                            <button class="btn btn-secondary dropdown-btn" data-click="toggleDropdown" data-arg0="medicineImport">
                                 📥 Import ▼
                             </button>
                             <div id="medicineImport" class="dropdown-content">
-                                <a href="#" onclick="event.preventDefault(); importModuleData('medicines', 'json')">Import JSON</a>
-                                <a href="#" onclick="event.preventDefault(); importModuleData('medicines', 'csv')">Import CSV</a>
-                                <a href="#" onclick="event.preventDefault(); importModuleData('medicines', 'xlsx')">Import Excel</a>
+                                <a href="#" data-click="importModuleData" data-arg0="medicines" data-arg1="json">Restore JSON</a>
+                                <a href="#" data-click="importModuleData" data-arg0="medicines" data-arg1="csv">Import CSV</a>
+                                <a href="#" data-click="importModuleData" data-arg0="medicines" data-arg1="xlsx">Import Excel</a>
                             </div>
                         </div>
-                        <button onclick="showAddMedicine()" class="btn btn-primary">+ Add Medicine</button>
+                        <button data-click="showAddMedicine" class="btn btn-primary">+ Add Medicine</button>
                     </div>
                 </div>
                 <div id="medicineList" class="item-list"></div>
@@ -226,71 +224,56 @@
                     <h2>📱 Subscription Manager</h2>
                     <div class="module-actions">
                         <div class="dropdown">
-                            <button class="btn btn-secondary dropdown-btn" onclick="toggleDropdown('subscriptionExport')">
+                            <button class="btn btn-secondary dropdown-btn" data-click="toggleDropdown" data-arg0="subscriptionExport">
                                 📤 Export ▼
                             </button>
                             <div id="subscriptionExport" class="dropdown-content">
-                                <a href="#" onclick="event.preventDefault(); exportModuleData('subscriptions', 'Subscription', 'json')">Export as JSON</a>
-                                <a href="#" onclick="event.preventDefault(); exportModuleData('subscriptions', 'Subscription', 'csv')">Export as CSV</a>
-                                <a href="#" onclick="event.preventDefault(); exportModuleData('subscriptions', 'Subscription', 'xlsx')">Export as Excel</a>
+                                <a href="#" data-click="exportModuleData" data-arg0="subscriptions" data-arg1="Subscription" data-arg2="json">Export JSON</a>
+                                <a href="#" data-click="exportModuleData" data-arg0="subscriptions" data-arg1="Subscription" data-arg2="csv">CSV report</a>
+                                <a href="#" data-click="exportModuleData" data-arg0="subscriptions" data-arg1="Subscription" data-arg2="xlsx">Excel report</a>
                             </div>
                         </div>
                         <div class="dropdown">
-                            <button class="btn btn-secondary dropdown-btn" onclick="toggleDropdown('subscriptionImport')">
+                            <button class="btn btn-secondary dropdown-btn" data-click="toggleDropdown" data-arg0="subscriptionImport">
                                 📥 Import ▼
                             </button>
                             <div id="subscriptionImport" class="dropdown-content">
-                                <a href="#" onclick="event.preventDefault(); importModuleData('subscriptions', 'json')">Import JSON</a>
-                                <a href="#" onclick="event.preventDefault(); importModuleData('subscriptions', 'csv')">Import CSV</a>
-                                <a href="#" onclick="event.preventDefault(); importModuleData('subscriptions', 'xlsx')">Import Excel</a>
+                                <a href="#" data-click="importModuleData" data-arg0="subscriptions" data-arg1="json">Restore JSON</a>
+                                <a href="#" data-click="importModuleData" data-arg0="subscriptions" data-arg1="csv">Import CSV</a>
+                                <a href="#" data-click="importModuleData" data-arg0="subscriptions" data-arg1="xlsx">Import Excel</a>
                             </div>
                         </div>
-                        <button onclick="showAddSubscription()" class="btn btn-primary">+ Add Subscription</button>
+                        <button data-click="showAddSubscription" class="btn btn-primary">+ Add Subscription</button>
                     </div>
                 </div>
                 <div id="subscriptionList" class="item-list"></div>
             </section>
 
-<!-- In the expense module section -->
-<div class="module-actions">
-    <div class="dropdown">
-        <button class="btn btn-success dropdown-btn" onclick="toggleDropdown('expenseExportAll')">
-            📊 Export Reports ▼
-        </button>
-        <div id="expenseExportAll" class="dropdown-content">
-            <a href="#" onclick="event.preventDefault(); exportModuleData('expenseGroups', 'ExpenseGroup', 'xlsx')">All Groups - Excel</a>
-            <a href="#" onclick="event.preventDefault(); exportModuleData('expenseGroups', 'ExpenseGroup', 'csv')">All Groups - CSV</a>
-            <a href="#" onclick="event.preventDefault(); exportModuleData('expenseGroups', 'ExpenseGroup', 'json')">All Groups - JSON</a>
-        </div>
-    </div>
-    <!-- Other buttons... -->
-</div>          
 <section id="expenseModule" class="module">
     <div class="module-header">
         <h2>💰 Expense Splitter</h2>
         <div class="module-actions">
             <div class="dropdown">
-                <button class="btn btn-secondary dropdown-btn" onclick="toggleDropdown('expenseExport')">
+                <button class="btn btn-secondary dropdown-btn" data-click="toggleDropdown" data-arg0="expenseExport">
                     📤 Export ▼
                 </button>
                 <div id="expenseExport" class="dropdown-content">
-                    <a href="#" onclick="event.preventDefault(); exportModuleData('expenseGroups', 'ExpenseGroup', 'json')">Export as JSON</a>
-                    <a href="#" onclick="event.preventDefault(); exportModuleData('expenseGroups', 'ExpenseGroup', 'csv')">Export as CSV</a>
-                    <a href="#" onclick="event.preventDefault(); exportModuleData('expenseGroups', 'ExpenseGroup', 'xlsx')">Export as Excel</a>
+                    <a href="#" data-click="exportModuleData" data-arg0="expenseGroups" data-arg1="ExpenseGroup" data-arg2="json">Export JSON</a>
+                    <a href="#" data-click="exportModuleData" data-arg0="expenseGroups" data-arg1="ExpenseGroup" data-arg2="csv">CSV report</a>
+                    <a href="#" data-click="exportModuleData" data-arg0="expenseGroups" data-arg1="ExpenseGroup" data-arg2="xlsx">Excel report</a>
                 </div>
             </div>
             <div class="dropdown">
-                <button class="btn btn-secondary dropdown-btn" onclick="toggleDropdown('expenseImport')">
+                <button class="btn btn-secondary dropdown-btn" data-click="toggleDropdown" data-arg0="expenseImport">
                     📥 Import ▼
                 </button>
                 <div id="expenseImport" class="dropdown-content">
-                    <a href="#" onclick="event.preventDefault(); importModuleData('expenseGroups', 'json')">Import JSON</a>
-                    <a href="#" onclick="event.preventDefault(); importModuleData('expenseGroups', 'csv')">Import CSV</a>
-                    <a href="#" onclick="event.preventDefault(); importModuleData('expenseGroups', 'xlsx')">Import Excel</a>
+                    <a href="#" data-click="importModuleData" data-arg0="expenseGroups" data-arg1="json">Restore JSON</a>
+                    <a href="#" data-click="importModuleData" data-arg0="expenseGroups" data-arg1="csv">Import CSV</a>
+                    <a href="#" data-click="importModuleData" data-arg0="expenseGroups" data-arg1="xlsx">Import Excel</a>
                 </div>
             </div>
-            <!-- CHANGE THIS LINE FROM showAddExpense() to showAddExpenseGroup() -->
-            <button onclick="showAddExpenseGroup()" class="btn btn-primary">+ Create Group</button>
+            <button data-click="showAddExpenseGroup" class="btn btn-primary">+ Create Group</button>
         </div>
     </div>
     <div id="expenseList" class="item-list"></div>
@@ -302,26 +285,26 @@
                     <h2>✈️ Travel Manager</h2>
                     <div class="module-actions">
                         <div class="dropdown">
-                            <button class="btn btn-secondary dropdown-btn" onclick="toggleDropdown('travelExport')">
+                            <button class="btn btn-secondary dropdown-btn" data-click="toggleDropdown" data-arg0="travelExport">
                                 📤 Export ▼
                             </button>
                             <div id="travelExport" class="dropdown-content">
-                                <a href="#" onclick="event.preventDefault(); exportModuleData('travels', 'Travel', 'json')">Export as JSON</a>
-                                <a href="#" onclick="event.preventDefault(); exportModuleData('travels', 'Travel', 'csv')">Export as CSV</a>
-                                <a href="#" onclick="event.preventDefault(); exportModuleData('travels', 'Travel', 'xlsx')">Export as Excel</a>
+                                <a href="#" data-click="exportModuleData" data-arg0="travels" data-arg1="Travel" data-arg2="json">Export JSON</a>
+                                <a href="#" data-click="exportModuleData" data-arg0="travels" data-arg1="Travel" data-arg2="csv">CSV report</a>
+                                <a href="#" data-click="exportModuleData" data-arg0="travels" data-arg1="Travel" data-arg2="xlsx">Excel report</a>
                             </div>
                         </div>
                         <div class="dropdown">
-                            <button class="btn btn-secondary dropdown-btn" onclick="toggleDropdown('travelImport')">
+                            <button class="btn btn-secondary dropdown-btn" data-click="toggleDropdown" data-arg0="travelImport">
                                 📥 Import ▼
                             </button>
                             <div id="travelImport" class="dropdown-content">
-                                <a href="#" onclick="event.preventDefault(); importModuleData('travels', 'json')">Import JSON</a>
-                                <a href="#" onclick="event.preventDefault(); importModuleData('travels', 'csv')">Import CSV</a>
-                                <a href="#" onclick="event.preventDefault(); importModuleData('travels', 'xlsx')">Import Excel</a>
+                                <a href="#" data-click="importModuleData" data-arg0="travels" data-arg1="json">Restore JSON</a>
+                                <a href="#" data-click="importModuleData" data-arg0="travels" data-arg1="csv">Import CSV</a>
+                                <a href="#" data-click="importModuleData" data-arg0="travels" data-arg1="xlsx">Import Excel</a>
                             </div>
                         </div>
-                        <button onclick="showAddTravel()" class="btn btn-primary">+ Add Trip</button>
+                        <button data-click="showAddTravel" class="btn btn-primary">+ Add Trip</button>
                     </div>
                 </div>
                 <div id="travelList" class="item-list"></div>
@@ -333,26 +316,26 @@
                     <h2>🛡️ Insurance Manager</h2>
                     <div class="module-actions">
                         <div class="dropdown">
-                            <button class="btn btn-secondary dropdown-btn" onclick="toggleDropdown('insuranceExport')">
+                            <button class="btn btn-secondary dropdown-btn" data-click="toggleDropdown" data-arg0="insuranceExport">
                                 📤 Export ▼
                             </button>
                             <div id="insuranceExport" class="dropdown-content">
-                                <a href="#" onclick="event.preventDefault(); exportModuleData('insurances', 'Insurance', 'json')">Export as JSON</a>
-                                <a href="#" onclick="event.preventDefault(); exportModuleData('insurances', 'Insurance', 'csv')">Export as CSV</a>
-                                <a href="#" onclick="event.preventDefault(); exportModuleData('insurances', 'Insurance', 'xlsx')">Export as Excel</a>
+                                <a href="#" data-click="exportModuleData" data-arg0="insurances" data-arg1="Insurance" data-arg2="json">Export JSON</a>
+                                <a href="#" data-click="exportModuleData" data-arg0="insurances" data-arg1="Insurance" data-arg2="csv">CSV report</a>
+                                <a href="#" data-click="exportModuleData" data-arg0="insurances" data-arg1="Insurance" data-arg2="xlsx">Excel report</a>
                             </div>
                         </div>
                         <div class="dropdown">
-                            <button class="btn btn-secondary dropdown-btn" onclick="toggleDropdown('insuranceImport')">
+                            <button class="btn btn-secondary dropdown-btn" data-click="toggleDropdown" data-arg0="insuranceImport">
                                 📥 Import ▼
                             </button>
                             <div id="insuranceImport" class="dropdown-content">
-                                <a href="#" onclick="event.preventDefault(); importModuleData('insurances', 'json')">Import JSON</a>
-                                <a href="#" onclick="event.preventDefault(); importModuleData('insurances', 'csv')">Import CSV</a>
-                                <a href="#" onclick="event.preventDefault(); importModuleData('insurances', 'xlsx')">Import Excel</a>
+                                <a href="#" data-click="importModuleData" data-arg0="insurances" data-arg1="json">Restore JSON</a>
+                                <a href="#" data-click="importModuleData" data-arg0="insurances" data-arg1="csv">Import CSV</a>
+                                <a href="#" data-click="importModuleData" data-arg0="insurances" data-arg1="xlsx">Import Excel</a>
                             </div>
                         </div>
-                        <button onclick="showAddInsurance()" class="btn btn-primary">+ Add Policy</button>
+                        <button data-click="showAddInsurance" class="btn btn-primary">+ Add Policy</button>
                     </div>
                 </div>
                 <div id="insuranceList" class="item-list"></div>
@@ -364,26 +347,26 @@
                     <h2>📄 Bill Reminder & Payment Tracker</h2>
                     <div class="module-actions">
                         <div class="dropdown">
-                            <button class="btn btn-secondary dropdown-btn" onclick="toggleDropdown('billExport')">
+                            <button class="btn btn-secondary dropdown-btn" data-click="toggleDropdown" data-arg0="billExport">
                                 📤 Export ▼
                             </button>
                             <div id="billExport" class="dropdown-content">
-                                <a href="#" onclick="event.preventDefault(); exportModuleData('bills', 'Bill', 'json')">Export as JSON</a>
-                                <a href="#" onclick="event.preventDefault(); exportModuleData('bills', 'Bill', 'csv')">Export as CSV</a>
-                                <a href="#" onclick="event.preventDefault(); exportModuleData('bills', 'Bill', 'xlsx')">Export as Excel</a>
+                                <a href="#" data-click="exportModuleData" data-arg0="bills" data-arg1="Bill" data-arg2="json">Export JSON</a>
+                                <a href="#" data-click="exportModuleData" data-arg0="bills" data-arg1="Bill" data-arg2="csv">CSV report</a>
+                                <a href="#" data-click="exportModuleData" data-arg0="bills" data-arg1="Bill" data-arg2="xlsx">Excel report</a>
                             </div>
                         </div>
                         <div class="dropdown">
-                            <button class="btn btn-secondary dropdown-btn" onclick="toggleDropdown('billImport')">
+                            <button class="btn btn-secondary dropdown-btn" data-click="toggleDropdown" data-arg0="billImport">
                                 📥 Import ▼
                             </button>
                             <div id="billImport" class="dropdown-content">
-                                <a href="#" onclick="event.preventDefault(); importModuleData('bills', 'json')">Import JSON</a>
-                                <a href="#" onclick="event.preventDefault(); importModuleData('bills', 'csv')">Import CSV</a>
-                                <a href="#" onclick="event.preventDefault(); importModuleData('bills', 'xlsx')">Import Excel</a>
+                                <a href="#" data-click="importModuleData" data-arg0="bills" data-arg1="json">Restore JSON</a>
+                                <a href="#" data-click="importModuleData" data-arg0="bills" data-arg1="csv">Import CSV</a>
+                                <a href="#" data-click="importModuleData" data-arg0="bills" data-arg1="xlsx">Import Excel</a>
                             </div>
                         </div>
-                        <button onclick="showAddBill()" class="btn btn-primary">+ Add Bill</button>
+                        <button data-click="showAddBill" class="btn btn-primary">+ Add Bill</button>
                     </div>
                 </div>
                 <div class="bill-summary" id="billSummary"></div>
@@ -396,26 +379,26 @@
                     <h2>🚗 Vehicle Manager</h2>
                     <div class="module-actions">
                         <div class="dropdown">
-                            <button class="btn btn-secondary dropdown-btn" onclick="toggleDropdown('vehicleExport')">
+                            <button class="btn btn-secondary dropdown-btn" data-click="toggleDropdown" data-arg0="vehicleExport">
                                 📤 Export ▼
                             </button>
                             <div id="vehicleExport" class="dropdown-content">
-                                <a href="#" onclick="event.preventDefault(); exportModuleData('vehicles', 'Vehicle', 'json')">Export as JSON</a>
-                                <a href="#" onclick="event.preventDefault(); exportModuleData('vehicles', 'Vehicle', 'csv')">Export as CSV</a>
-                                <a href="#" onclick="event.preventDefault(); exportModuleData('vehicles', 'Vehicle', 'xlsx')">Export as Excel</a>
+                                <a href="#" data-click="exportModuleData" data-arg0="vehicles" data-arg1="Vehicle" data-arg2="json">Export JSON</a>
+                                <a href="#" data-click="exportModuleData" data-arg0="vehicles" data-arg1="Vehicle" data-arg2="csv">CSV report</a>
+                                <a href="#" data-click="exportModuleData" data-arg0="vehicles" data-arg1="Vehicle" data-arg2="xlsx">Excel report</a>
                             </div>
                         </div>
                         <div class="dropdown">
-                            <button class="btn btn-secondary dropdown-btn" onclick="toggleDropdown('vehicleImport')">
+                            <button class="btn btn-secondary dropdown-btn" data-click="toggleDropdown" data-arg0="vehicleImport">
                                 📥 Import ▼
                             </button>
                             <div id="vehicleImport" class="dropdown-content">
-                                <a href="#" onclick="event.preventDefault(); importModuleData('vehicles', 'json')">Import JSON</a>
-                                <a href="#" onclick="event.preventDefault(); importModuleData('vehicles', 'csv')">Import CSV</a>
-                                <a href="#" onclick="event.preventDefault(); importModuleData('vehicles', 'xlsx')">Import Excel</a>
+                                <a href="#" data-click="importModuleData" data-arg0="vehicles" data-arg1="json">Restore JSON</a>
+                                <a href="#" data-click="importModuleData" data-arg0="vehicles" data-arg1="csv">Import CSV</a>
+                                <a href="#" data-click="importModuleData" data-arg0="vehicles" data-arg1="xlsx">Import Excel</a>
                             </div>
                         </div>
-                        <button onclick="showAddVehicle()" class="btn btn-primary">+ Add Vehicle</button>
+                        <button data-click="showAddVehicle" class="btn btn-primary">+ Add Vehicle</button>
                     </div>
                 </div>
                 <div id="vehicleList" class="item-list"></div>
@@ -427,26 +410,26 @@
                     <h2>🐾 Pet Manager</h2>
                     <div class="module-actions">
                         <div class="dropdown">
-                            <button class="btn btn-secondary dropdown-btn" onclick="toggleDropdown('petExport')">
+                            <button class="btn btn-secondary dropdown-btn" data-click="toggleDropdown" data-arg0="petExport">
                                 📤 Export ▼
                             </button>
                             <div id="petExport" class="dropdown-content">
-                                <a href="#" onclick="event.preventDefault(); exportModuleData('pets', 'Pet', 'json')">Export as JSON</a>
-                                <a href="#" onclick="event.preventDefault(); exportModuleData('pets', 'Pet', 'csv')">Export as CSV</a>
-                                <a href="#" onclick="event.preventDefault(); exportModuleData('pets', 'Pet', 'xlsx')">Export as Excel</a>
+                                <a href="#" data-click="exportModuleData" data-arg0="pets" data-arg1="Pet" data-arg2="json">Export JSON</a>
+                                <a href="#" data-click="exportModuleData" data-arg0="pets" data-arg1="Pet" data-arg2="csv">CSV report</a>
+                                <a href="#" data-click="exportModuleData" data-arg0="pets" data-arg1="Pet" data-arg2="xlsx">Excel report</a>
                             </div>
                         </div>
                         <div class="dropdown">
-                            <button class="btn btn-secondary dropdown-btn" onclick="toggleDropdown('petImport')">
+                            <button class="btn btn-secondary dropdown-btn" data-click="toggleDropdown" data-arg0="petImport">
                                 📥 Import ▼
                             </button>
                             <div id="petImport" class="dropdown-content">
-                                <a href="#" onclick="event.preventDefault(); importModuleData('pets', 'json')">Import JSON</a>
-                                <a href="#" onclick="event.preventDefault(); importModuleData('pets', 'csv')">Import CSV</a>
-                                <a href="#" onclick="event.preventDefault(); importModuleData('pets', 'xlsx')">Import Excel</a>
+                                <a href="#" data-click="importModuleData" data-arg0="pets" data-arg1="json">Restore JSON</a>
+                                <a href="#" data-click="importModuleData" data-arg0="pets" data-arg1="csv">Import CSV</a>
+                                <a href="#" data-click="importModuleData" data-arg0="pets" data-arg1="xlsx">Import Excel</a>
                             </div>
                         </div>
-                        <button onclick="showAddPet()" class="btn btn-primary">+ Add Pet</button>
+                        <button data-click="showAddPet" class="btn btn-primary">+ Add Pet</button>
                     </div>
                 </div>
                 <div id="petList" class="item-list"></div>
@@ -458,26 +441,22 @@
                     <h2>⚡ Custom Tracker</h2>
                     <div class="module-actions">
                         <div class="dropdown">
-                            <button class="btn btn-secondary dropdown-btn" onclick="toggleDropdown('customExport')">
+                            <button class="btn btn-secondary dropdown-btn" data-click="toggleDropdown" data-arg0="customExport">
                                 📤 Export ▼
                             </button>
                             <div id="customExport" class="dropdown-content">
-                                <a href="#" onclick="event.preventDefault(); exportCustomData('json')">Export as JSON</a>
-                                <a href="#" onclick="event.preventDefault(); exportCustomData('csv')">Export as CSV</a>
-                                <a href="#" onclick="event.preventDefault(); exportCustomData('xlsx')">Export as Excel</a>
+                                <a href="#" data-click="exportCustomData" data-arg0="json">Export JSON</a>
                             </div>
                         </div>
                         <div class="dropdown">
-                            <button class="btn btn-secondary dropdown-btn" onclick="toggleDropdown('customImport')">
+                            <button class="btn btn-secondary dropdown-btn" data-click="toggleDropdown" data-arg0="customImport">
                                 📥 Import ▼
                             </button>
                             <div id="customImport" class="dropdown-content">
-                                <a href="#" onclick="event.preventDefault(); importCustomData('json')">Import JSON</a>
-                                <a href="#" onclick="event.preventDefault(); importCustomData('csv')">Import CSV</a>
-                                <a href="#" onclick="event.preventDefault(); importCustomData('xlsx')">Import Excel</a>
+                                <a href="#" data-click="importCustomData" data-arg0="json">Restore JSON</a>
                             </div>
                         </div>
-                        <button onclick="showAddCustomCategory()" class="btn btn-primary">+ Create Category</button>
+                        <button data-click="showAddCustomCategory" class="btn btn-primary">+ Create Category</button>
                     </div>
                 </div>
                 <div id="customCategories" class="custom-categories"></div>
@@ -489,16 +468,16 @@
                 <h2>⚙️ Settings</h2>
                 <div class="settings-container">
                     <div class="settings-group">
-                        <h3>Security</h3>
+                        <h3>Screen lock</h3><p>Locks after 5 minutes of inactivity or when hidden. This does not encrypt records or backups.</p>
                         <div class="setting-item">
                             <label>
-                                <input type="checkbox" id="enablePin" onchange="togglePinProtection()">
-                                Enable PIN Protection
+                                <input type="checkbox" id="enablePin" data-change="togglePinProtection">
+                                Use a PIN screen lock
                             </label>
                         </div>
                         <div id="pinSettings" class="hidden">
                             <input type="password" id="newPin" maxlength="4" placeholder="Enter new 4-digit PIN" pattern="[0-9]*" inputmode="numeric">
-                            <button onclick="setNewPin()" class="btn btn-secondary">Set PIN</button>
+                            <button data-click="setNewPin" class="btn btn-secondary">Set PIN</button>
                         </div>
                     </div>
 
@@ -506,7 +485,7 @@
                         <h3>Theme</h3>
                         <div class="setting-item">
                             <label for="themeSelect">Color Theme:</label>
-                            <select id="themeSelect" onchange="changeTheme()">
+                            <select id="themeSelect" data-change="changeTheme">
                                 <option value="default">Default Blue</option>
                                 <option value="green">Green</option>
                                 <option value="purple">Purple</option>
@@ -517,45 +496,39 @@
                     </div>
 
                     <div class="settings-group">
-                        <h3>Data Management</h3>
+                        <h3>Data Management</h3><p>Records are stored in this browser only. Back up all records with JSON. Spreadsheets are reports, not full backups.</p>
                         <div class="setting-item">
                             <label>Export All Data:</label>
                             <div class="dropdown">
-                                <button class="btn btn-primary dropdown-btn" onclick="toggleDropdown('settingsExport')">
+                                <button class="btn btn-primary dropdown-btn" data-click="toggleDropdown" data-arg0="settingsExport">
                                     📤 Export All Data ▼
                                 </button>
                                 <div id="settingsExport" class="dropdown-content">
-                                    <a href="#" onclick="event.preventDefault(); exportAllDataFormat('json')">Export as JSON</a>
-                                    <a href="#" onclick="event.preventDefault(); exportAllDataFormat('csv')">Export as CSV (All Modules)</a>
-                                    <a href="#" onclick="event.preventDefault(); exportAllDataFormat('xlsx')">Export as Excel</a>
+                                    <a href="#" data-click="exportAllDataFormat" data-arg0="json">Export JSON</a>
+                                    <a href="#" data-click="exportAllDataFormat" data-arg0="csv">CSV reports (all modules)</a>
+                                    <a href="#" data-click="exportAllDataFormat" data-arg0="xlsx">Excel report</a>
                                 </div>
                             </div>
                         </div>
                         <div class="setting-item">
                             <label>Import Data:</label>
                             <div class="dropdown">
-                                <button class="btn btn-secondary dropdown-btn" onclick="toggleDropdown('settingsImport')">
+                                <button class="btn btn-secondary dropdown-btn" data-click="toggleDropdown" data-arg0="settingsImport">
                                     📥 Import Data ▼
                                 </button>
                                 <div id="settingsImport" class="dropdown-content">
-                                    <a href="#" onclick="event.preventDefault(); importAllDataFormat('json')">Import JSON</a>
-                                    <a href="#" onclick="event.preventDefault(); importAllDataFormat('csv')">Import CSV</a>
-                                    <a href="#" onclick="event.preventDefault(); importAllDataFormat('xlsx')">Import Excel</a>
+                                    <a href="#" data-click="importAllDataFormat" data-arg0="json">Restore JSON</a>
                                 </div>
                             </div>
-                            <input type="file" id="importFileJSON" accept=".json" style="display:none" onchange="handleImportFile(event, 'json')">
-                            <input type="file" id="importFileCSV" accept=".csv" style="display:none" onchange="handleImportFile(event, 'csv')">
-                            <input type="file" id="importFileXLSX" accept=".xlsx,.xls" style="display:none" onchange="handleImportFile(event, 'xlsx')">
                         </div>
                         <div class="setting-item">
-                            <button onclick="clearAllData()" class="btn btn-danger">🗑️ Clear All Data</button>
+                            <button data-click="clearAllData" class="btn btn-danger">🗑️ Clear All Data</button>
                         </div>
                     </div>
 
                     <div class="settings-group">
                         <h3>About</h3>
                         <p><strong>Developer:</strong> Santosh</p>
-                        <p><strong>Email:</strong> <a href="mailto:xyz@gmail.com">xyz@gmail.com</a></p>
                         <p><strong>Version:</strong> 2.0.0</p>
                     </div>
                 </div>
@@ -564,11 +537,11 @@
     </div>
 
     <!-- Modal for Forms -->
-    <div id="modal" class="modal hidden">
+    <div id="modal" class="modal hidden" role="dialog" aria-labelledby="modalTitle" aria-modal="true">
         <div class="modal-content">
             <div class="modal-header">
                 <h3 id="modalTitle">Add Item</h3>
-                <button class="close-btn" onclick="closeModal()">×</button>
+                <button class="close-btn" aria-label="Close" data-click="closeModal">×</button>
             </div>
             <div class="modal-body" id="modalBody">
                 <!-- Dynamic content will be inserted here -->
@@ -577,33 +550,10 @@
     </div>
 
     <!-- Toast Notification -->
-    <div id="toast" class="toast"></div>
+    <div id="toast" class="toast" role="status"></div>
 
-    <!-- Scripts -->
-    <!-- SheetJS for Excel support -->
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
-    
-    <script src="js/db.js"></script>
-    <script src="js/utils.js"></script>
-    <script src="js/medicine.js"></script>
-    <script src="js/subscription.js"></script>
-    <script src="js/expense.js"></script>
-    <script src="js/travel.js"></script>
-    <script src="js/insurance.js"></script>
-    <script src="js/bill.js"></script>
-    <script src="js/vehicle.js"></script>
-    <script src="js/pet.js"></script>
-    <script src="js/custom.js"></script>
-    <script src="js/settings.js"></script>
-    <script src="js/app.js"></script>
-    
-    <script>
-        // Register Service Worker
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('sw.js')
-                .then(reg => console.log('Service Worker registered', reg))
-                .catch(err => console.log('Service Worker registration failed', err));
-        }
-    </script>
+    <script src="vendor/papaparse.min.js"></script>
+    <script src="vendor/xlsx.full.min.js"></script>
+    <script type="module" src="js/app.js"></script>
 </body>
 </html>
